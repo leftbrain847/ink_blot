@@ -11,8 +11,9 @@ Written in Phase 0 from J's brief and answers (2026-12-13 ET). Phase 1 builds th
 - **Repo settings:** ink_blot is public and has no ruleset. The checklist was posted to J on 2026-12-13. Set `settings_done: true` only once J confirms.
 
 ## 1. Theme (re-themed to paper; J chose "re-theme to paper")
-- **Surface:** a full-screen sheet of thick, grainy, parchment-toned construction paper. Portrait, seen from above with a slight fixed tilt (camera fixed, no pinch or rotate).
-- **Ink:** super watery black ink. Drops fall, and a faint shadow ring on the paper shows where each lands about 1 s ahead. On impact a drop blooms and feathers into the wet paper, then creeps along the sheet's damp channels (the "currents") toward the centre.
+- **Look 2 (J, 2026-12-13):** chosen from a stock photo J sent of ink spilled on vintage parchment. Use it as a style reference only: never copy, trace or ship that image or any part of it.
+- **Surface:** a full-screen sheet of aged, off-white parchment. Fine grain, soft fold creases and a few hairline cracks, warmer and darker toward the deckled edges (vignette). Portrait, seen from above with a slight fixed tilt (camera fixed, no pinch or rotate). A low raking key light picks out the creases.
+- **Ink:** thick, glossy, wet black ink that pools on top of the parchment. Drops fall, and a faint shadow ring on the paper shows where each lands about 1 s ahead. On impact it splashes: a pool with crisp, irregular edges, radiating finger-like rays, and satellite droplets, each with a bright specular highlight. The pools then run along the fold creases (the "currents") toward the centre and leave thin trails. Only a very thin bleed halo soaks into the paper; it never feathers like watercolour.
 - **Protect:** a white **origami lotus** at the centre. Lives = its petals (default 20). It visibly unfolds and droops as petals are lost, and refolds crisply when a wave clears. This is visual only, with no gameplay penalty.
 - **Currency:** `clarity`, earned by clearing ink.
 - **Build plots:** **wax resist circles**, pale waxy discs pressed into the paper (wax repels ink). Each sheet has its own plot layout and channel field. **(J to OK)**
@@ -60,13 +61,27 @@ tests/               node --test
 - **Paths = channels:** each sheet authors a flow field as a few bezier channels with width and speed, all flowing to the lotus, plus a weak global drift. `field.mjs` samples it (CPU) and bakes the same field into a texture for the sim. Enemies follow it on CPU, and the dye follows the same field on GPU, so they agree.
 - **Defender targeting:** first / strongest / closest, toggled per defender in the upgrade sheet.
 
-## 4. Ink on paper: the rendering approach (replaces the water plan)
-The water heightfield ripple sim is dropped, because paper doesn't ripple. In its place, a watercolour-style model. The layered "shallow water + pigment deposition + capillary spread + edge darkening" idea is from Curtis et al., *Computer-Generated Watercolor* (SIGGRAPH 1997). That's cited from memory: read it before building.
-- **Paper:** procedural, no image files. Seeded fBm grain plus fibre streaks are baked once into a small height/normal texture (512² desktop, 256² phone). The grain modulates diffusion speed per texel, so edges feather along the fibres, and it is lit by one soft key light.
-- **Ink sim (GPU, 2D, on a grid over the sheet):** stable fluids (advect, diffuse, pressure-project, Jacobi iterations from config). Velocity = baked channel field + local splats (impacts, splits, blotter/pipette pulls, bloom outward push).
-  - Fields: `velocity` (RG), `pressure` (R), `divergence` (R), `wet` (R: how wet the paper is, which gates where dye can move), `dye` (R: suspended ink), `stain` (R: pigment deposited into the paper; it never moves).
-  - Each step: dye in wet areas deposits into `stain` at `sim.deposit_rate`, wet slowly evaporates, and the edges of wet regions darken (cheap gradient-of-wet term). Clearing = negative splat on dye **and** stain in the kill radius, faded over about 0.6 s, so killed ink is visibly gone within about 1 s.
-- **Look:** dye and stain are multiplied onto the paper, with grain darkening the valleys. The wet areas get a subtle sheen (fresnel and spec from the paper normal), so the ink reads as watery and still sitting on the surface. Falling drops are small 3D spheres with a shadow ring; a splash adds a crown of satellite dots. Sheet clouding is a global tint uniform capped by `clouding.max`.
+## 4. Ink on paper: the rendering approach (look 2: glossy pooled ink)
+The water heightfield ripple sim is dropped. In its place, a 2D fluid sim drives an ink-thickness field that is rendered as a glossy liquid surface on lit parchment.
+- **Paper:** procedural, no image files. Baked once into a small height/normal/albedo texture (512² desktop, 256² phone):
+  - seeded fBm grain;
+  - authored fold creases (soft valleys) plus a few hairline cracks;
+  - age blotches, and a warm vignette toward the deckled edges.
+  - Each sheet's channels lie along its creases, so ink visibly runs in the folds.
+- **Ink sim (GPU, 2D, on a grid over the sheet):** stable fluids (advect, diffuse, pressure-project, Jacobi iterations from config). Velocity = baked channel/crease field + local splats (impacts, splits, blotter/pipette pulls, bloom outward push).
+  - Fields: `velocity` (RG), `pressure` (R), `divergence` (R), `ink` (R: liquid ink thickness), `trail` (R: the thin dried trace that stays in the paper).
+  - Each step, a little `ink` leaves `trail` behind where it moves (`sim.trail_rate`), and thin ink slowly dries away (`sim.dry_rate`).
+  - Surface tension: a cheap sharpen term keeps pool edges crisp rather than letting diffusion blur them.
+  - Clearing = a negative splat on `ink` **and** `trail` in the kill radius, faded over about 0.6 s, so killed ink is visibly gone within about 1 s.
+- **Splash shapes:** each impact splats a seeded pattern (seed from the gameplay drop id, so it's deterministic): a core pool, 6–14 tapered rays, and 10–30 satellite droplets at falling-off distances. The counts and lengths for each enemy type are in config.
+- **Look (the shader):**
+  - Thickness passes through a smoothstep with a narrow edge, so edges stay crisp.
+  - Normals come from the thickness gradient.
+  - The ink body is near-black (#0b0b0d) with a sharp specular highlight from the key light, plus a soft studio-strip reflection (procedural, no env map file), so pools and droplets read as wet and glossy.
+  - A thin darker bleed ring lies just outside the edge, from `trail`.
+  - Parchment is lit by the same key light (creases visible), with a soft contact shadow under thick ink.
+  - Falling drops are small glossy 3D spheres with a shadow ring.
+  - Sheet clouding is a capped global tint (`clouding.max`) that dulls the parchment, never darkens it.
 - **Enemy readability:** a crisp vector outline per enemy (an instanced line/sdf quad: shape and motion carry the type) sits over the soft dye, so the sim can stay soft and nothing depends on reading it.
 - **Caps and fallbacks (`ink/caps.mjs`):**
   1. WebGL2 and a renderable half-float (`EXT_color_buffer_half_float` or `EXT_color_buffer_float`): the full GPU sim.
@@ -75,11 +90,13 @@ The water heightfield ripple sim is dropped, because paper doesn't ripple. In it
   - The probe actually renders to and reads one test texel at startup. That's a renderer self-check, not gameplay. If a tier fails the probe, it drops a tier, and the probe result is logged. (verify on J's phone)
 - **Quality tiers (`config/quality.mjs`, engine-style BUDGETS):**
 
-  | tier | sim grid (portrait) | jacobi | paper tex | dpr cap | sheen/salt fx |
+  | tier | sim grid (portrait) | jacobi | paper tex | dpr cap | fx |
   | --- | --- | --- | --- | --- | --- |
   | `low` | 96×192 | 12 | 256² | 1.0 | off |
   | `medium` | 144×288 | 18 | 256² | 1.5 | on |
   | `high` | 224×448 | 24 | 512² | 2.0 | on |
+
+  The `fx` column switches the reflection strip and the salt sparkle; specular highlights stay on in every tier, because the gloss is the look.
 
   - The start tier comes from 3D_engine `budget.js` `isPhone()` (phone → medium, desktop → high).
   - Auto-drop if the rolling frame time stays over 1000/45 ms for 2 s (floor target 30 fps). Auto-raise only once after 10 s under 1000/58 ms.
@@ -111,7 +128,7 @@ Every number lives in `src/config/*.mjs`: enemy stats per type plus per-wave mul
 
 ## 9. Done (from the brief, adapted)
 1. A fresh load at 390×844 reaches a playable sheet 1 with zero console errors, in Chromium here and **on J's iPhone** (artifact UAT).
-2. Drops land where the shadow ring showed; ink creeps along the channels to the lotus.
+2. Drops land where the shadow ring showed, splash as glossy pools with rays and droplets (look 2), and run along the creases to the lotus.
 3. Killed ink visibly clears within about 1 s.
 4. A leak costs a petal; 0 → loss screen; all 10 waves → win screen with stars.
 5. All 5 enemy types are distinguishable in a grayscale screenshot.
