@@ -15,55 +15,58 @@ Written in Phase 0 from J's brief and his answers on 2026-12-13 ET; J's later an
 - **Ink falls in huge, sprawling splashes** in the look J approved: `docs/look/splash_burst.jpg`, rendered by `docs/look/splash_proof.html`. Each splash has a glossy black pool, long tapered rays with bulb tips, a few branches, and a spray of droplets and teardrops. In play each splash is **scaled down but keeps the same pattern**, so **5–10 can be on the sheet at once without fully blotting it**. One splash covers about 2–6% of the sheet; `drops.scale` and `drops.max_on_sheet` are in config.
 - **Goal: keep as much of the sheet clean as you can.** The score is **clean %**, the share of the sheet with no ink on it. There is no protected spot: ink anywhere counts the same.
 - **The flower, bottom left, is only a gauge.** It's a small ink-line flower that wilts as clean % falls and lifts again as it rises; it has no gameplay of its own. The exact clean % is shown next to it.
-- **Cleaners go anywhere you tap** (J: "wherever you see fit"). There are no build plots. Placement rules: keep a minimum spacing from other cleaners (`cleaners.min_gap`), and you can't place on wet ink.
-- **Ink moves on its own and gets cleaned.** Wet ink creeps slowly, outward and along the sheet's fold creases, until it dries. Cleaners blot it back to clean paper. **(J to OK)** Ink left alone past `ink.dry_s` dries into a stain that only a strong cleaner tier or the `lift` ability removes. This gives "clean it before it sets" urgency.
+- **Cleaners go anywhere you tap** (J: "wherever you see fit"). There are no build plots. Placement is limited only by the cooldown and the cap on active blotters (see Cleaners below). Blotters *can* be dropped onto wet ink; that's the point.
+- **Ink moves on its own and gets cleaned.** Wet ink creeps slowly, outward and along the sheet's fold creases, until it dries. Cleaners blot it back to clean paper. **(J to OK)** Ink left alone past `ink.dry_s` dries into a stain; blotters soak a stain at `stain_absorb_mult` (default 0.25), and `lift` clears it at once. This gives "clean it before it sets" urgency.
 - **Momentum (J: "unless their inertia overwhelms the cleaners"):**
-  - Every drop and pool has a `volume` (its hp) and a speed, and `momentum = volume × speed`. Every cleaner has an `absorb_rate` and a `hold`.
+  - Every drop and pool has a `volume` (its hp) and a speed, and `momentum = volume × speed`. Each blotter has an `absorb_rate` and a `hold`.
   - A drop that lands inside a cleaner's reach with momentum ≤ `hold` is **caught**: a small splash, blotted quickly.
   - A drop with momentum above `hold` **splashes through** at full size. The cleaner then absorbs at `absorb_rate × (hold / momentum)^falloff`, and the creeping pool keeps moving.
   - Holds of overlapping cleaners add up.
 - **Rounds:** waves of drops, each with a shadow ring that marks where it lands about 1 s ahead.
   - **Lose** when clean % drops below `rules.lose_below` (default 40%): the flower is fully wilted.
   - **Win** by finishing all waves. **Stars** come from the final clean % (`rules.stars`, default 60 / 75 / 90).
-- **Currency:** `clarity`, earned per unit of ink volume cleaned. Spend it to place, upgrade (3 tiers each) and sell (refund % in config).
-- **Cleaners (3, J to OK the names):**
-  - `blotter`: a round pad that sits where you put it and soaks everything in its radius. High `hold`, medium rate.
-  - `pipette`: a dropper that reaches out and draws up the biggest pool in range, one at a time. Long range, high rate, low `hold`.
-  - `salt`: a salt scatter that stops creep and drying in its zone (and adds slow damage). Zero `hold`, so it supports the others.
+- **Cleaners: 2 blotters only (J, 2026-12-13, final).**
+  - Tap anywhere on the sheet to drop one. Each is a round blotting pad that **travels in a small circle** and soaks up the ink under its path.
+  - **Each lives 7 seconds** (`cleaners.lifetime_s: 7`), then lifts off and disappears; a thin ring timer shows the time left.
+  - Placing is free, limited by a cooldown per type and a cap on how many can be active at once (`cleaners.place_cooldown_s`, `cleaners.max_active`, in config; start at 1.5 s and 3).
+  - `wide_blotter`: its upgrades make the circle it travels **larger**, so it covers more of the sheet.
+  - `quick_blotter`: its circle **stays small**, but upgrades make it **travel faster**, so it cleans its patch quicker.
+  - Each has 3 upgrade tiers (radius, or speed, plus a little soak rate), all from config. Upgrades last for the whole round and apply to every blotter of that type placed afterwards.
+- **XP:** earned per unit of ink volume blotted up (`economy.xp_per_volume`) and spent on upgrades. There's no other currency.
 - **Drop types** (told apart by splash shape and how they fall, never by colour):
   - `blot`: one big heavy drop, a round pool with short rays, high momentum.
   - `drip`: small, fast and many, falling in a short stream; little splash.
   - `splatter`: a wide spray of droplets with lots of rays; thin but covers a lot.
   - `wash`: a flat, thin, wide sheet that creeps fast.
-  - `stain`: a ringed drop that sets as a stain almost at once. Two toggles (J), both on by default: `stain.blocks_placement` (you can't place on it) and `stain.slows_cleaners` (cleaners near it work 30% slower).
+  - `stain`: a ringed drop that sets as a stain almost at once. Two toggles (J), both on by default: `stain.blocks_placement` (you can't drop a blotter on it) and `stain.slows_cleaners` (blotters passing over it move 30% slower).
 - **Abilities (2, on cooldowns; J to OK):**
   - `still`: all creep and drying stop for N seconds.
   - `lift`: tap a spot to clear a circle, dried stains included.
 - **UI:** x1/x2, pause and settings: quality override, stain toggles, reduce motion, debug overlay. No sound in v1 (J); keep a muted `audio` config slot. Use block_drop's chrome: system font stack, its colour tokens, 14 px radius, 11 px uppercase labels, tabular numbers, blurred overlay cards. The HUD is minimal so the paper and ink fill the screen:
-  - **Top:** wave, clarity, x2, pause, gear.
+  - **Top:** wave, XP, x2, pause, gear.
   - **Bottom left:** the flower with clean %.
   - **Bottom right:** the two ability buttons.
-  - **Tap on empty paper:** a small radial picker of the 3 cleaners with costs.
-  - **Tap on a cleaner:** upgrade or sell, plus its hold meter (a ring showing the push it faces against its hold).
+  - **Bottom centre:** two blotter buttons (wide, quick). Tap one to choose it, then tap the sheet to drop it. Each button shows its cooldown, and the XP cost of its next upgrade as a small up-arrow.
+  - **Top:** XP.
 
 ## 2. v1 scope (J)
-- 1 sheet, 10 waves, 3 cleaners, all 5 drop types (introduced over waves 1–8, mixed in 9–10).
+- 1 sheet, 10 waves, 2 blotters (wide, quick), all 5 drop types (introduced over waves 1–8, mixed in 9–10).
 - Ships anyway: sheets unlock in order (one for now), stars saved in localStorage `ink_blot.progress.v1`, and win / loss / retry screens.
 
 ## 3. Architecture
 ```
 src/
-  config/   every tunable, as plain data: drops.mjs (types, splash pattern params, scale) cleaners.mjs waves.mjs sheet.mjs (creases, size)
+  config/   every tunable, as plain data: drops.mjs (types, splash pattern params, scale) blotters.mjs waves.mjs sheet.mjs (creases, size)
             abilities.mjs economy.mjs rules.mjs (lose_below, stars) ink.mjs (creep, dry, coverage grid) quality.mjs ui.mjs
   game/     pure and deterministic: no DOM, no three.js, runs headless in node
     rng.mjs
     splash.mjs   seeded splash generator → a list of balls {x,y,r}; ported from docs/look/splash_proof.html
     coverage.mjs the CPU ink grid: stamps balls, creep, dry, clean, clean %
-    world.mjs    fixed 1/60 ticks: drops, impacts, momentum vs hold, cleaners, abilities, waves, economy
+    world.mjs    fixed 1/60 ticks: drops, impacts, momentum vs hold, blotters (circle paths, 7 s life), abilities, waves, xp
     progress.mjs
     events.mjs   impact(balls), clean(x,y,r,amount), creep, dry, wave_clear, end: what the renderer listens to
   ink/      the renderer: self-contained, shaped to move into 3D_engine later (see section 5)
-  view/     three.js scene, cleaner sprites, the flower gauge, telegraph rings
+  view/     three.js scene, blotter sprites with life rings, the flower gauge, telegraph rings
   ui/       DOM HUD, pickers, settings, overlays
   page.html  style.css
 vendor/three/  three 0.160.0 (module build + LICENSE); build.mjs inlines it; never fetched at runtime
@@ -117,17 +120,18 @@ tests/
 Every number lives in `src/config/*.mjs`:
 - drop types and their splash-pattern params (ray count and length, droplet count, pool size, scale);
 - per-wave multipliers and the wave lists (time, type, count, spacing, landing area);
-- cleaner stats per tier (radius, absorb_rate, hold, cost);
-- refund %, min_gap, ability numbers, `lose_below`, star thresholds;
+- blotter stats per tier (circle radius, travel speed, pad size, absorb_rate, hold, XP cost), `lifetime_s` (7), cooldowns, `max_active`;
+- `xp_per_volume`, ability numbers, `lose_below`, star thresholds;
 - creep, dry and coverage grid settings, stain toggles, quality tiers.
 
 Names are lowercase_with_underscores.
 
 ## 7. Tests (node --test; CI runs `npm test`)
-- `headless_wave.test.mjs`: seed 1234, sheet 1, a fixed script of cleaner placements, wave 1 played to the end. Assert the exact clean %, clarity, catches, splash-throughs and final tick: twice in one run, and against a stored expectation.
+- `headless_wave.test.mjs`: seed 1234, sheet 1, a fixed script of blotter drops (time, type, x, y) and upgrades, wave 1 played to the end. Assert the exact clean %, XP, catches, splash-throughs and final tick: twice in one run, and against a stored expectation.
 - Splash generator: same seed → identical balls; scaled splashes keep the same pattern (positions scale exactly); one splash's coverage at the default scale stays within 2–6%; 10 splashes with no cleaners leave the sheet below 100% inked (it never fully blots).
 - Momentum: momentum ≤ hold → caught; above hold → splashes through at the reduced rate; overlapping holds add; `still` stops creep and dry; `lift` clears stains.
-- Rules: clean % below `lose_below` → `lost`; all waves done → `won` with the right stars; place, upgrade and sell costs; min_gap and no placing on wet ink; each stain toggle does its job only when on.
+- Blotters: each disappears at exactly 7 s; it follows its circle (its position at time t matches the formula); a wide upgrade grows the radius but not the speed, and a quick upgrade grows the speed but not the radius; XP earned equals the volume blotted times `xp_per_volume`; an upgrade fails without enough XP; the cooldown and `max_active` hold.
+- Rules: clean % below `lose_below` → `lost`; all waves done → `won` with the right stars; each stain toggle does its job only when on.
 - Telegraph: every impact lands at its ring's centre, `drops.telegraph_s` ahead (±1 tick).
 - `memory.mjs`: the MB per tier matches the formula.
 - Build: `dist/page.html` has no external URLs (the sprint site check also runs in CI).
@@ -158,6 +162,7 @@ Names are lowercase_with_underscores.
 | **total** | **9** | below the ship bar of 14; the gallery is the cheapest real gain |
 
 ## 10. Open items for J
-- OK: cleaners blotter / pipette / salt; abilities `still` and `lift`; ink drying into stains; lose at 40%, stars at 60 / 75 / 90.
+- J's last Opus input (2026-12-13) settled the cleaners: 2 blotters, 7 s life, upgrades bought with XP. Not answered, so build as written: abilities `still` and `lift`, ink drying into stains, lose below 40%, stars at 60 / 75 / 90. All of them are in config.
+- J: no time or tokens for a long test cycle. Keep testing to the automated tests, one Chromium smoke run, and J's iPhone artifact check.
 - Tags defaulted to `[3d, mobile]`.
 - Repo settings checklist (links posted in chat).
