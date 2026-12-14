@@ -1,0 +1,156 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block;width:390px;height:844px}</style></head><body>
+<canvas id="c" width="780" height="1688"></canvas>
+<script>
+// Proof render: per-pixel shading of a procedural ink-thickness field over procedural parchment.
+// Same maths the game's fragment shader will run; done on CPU here for a still.
+const Q=new URLSearchParams(location.search), SEED=+(Q.get('seed')||1), STYLE=Q.get('style')||'burst';
+const W=780,H=1688; let s=SEED*2654435761>>>0;
+const R=()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const rr=(a,b)=>a+(b-a)*R();
+// value noise + fbm
+const PERM=new Uint8Array(512);{const p=[...Array(256).keys()];for(let i=255;i>0;i--){const j=Math.floor(R()*(i+1));[p[i],p[j]]=[p[j],p[i]]}for(let i=0;i<512;i++)PERM[i]=p[i&255]}
+const hsh=(x,y)=>PERM[(PERM[x&255]+y)&511]/255;
+function vn(x,y){const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi,u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);
+ const a=hsh(xi,yi),b=hsh(xi+1,yi),c=hsh(xi,yi+1),d=hsh(xi+1,yi+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v}
+function fbm(x,y,o=5){let f=0,a=.5,fr=1;for(let i=0;i<o;i++){f+=a*vn(x*fr,y*fr);fr*=2.03;a*=.5}return f}
+
+// ---- ink field: metaballs ----
+const F=new Float32Array(W*H);
+function ball(x,y,r){const Rr=r*1.6,x0=Math.max(0,Math.floor(x-Rr)),x1=Math.min(W-1,Math.ceil(x+Rr)),y0=Math.max(0,Math.floor(y-Rr)),y1=Math.min(H-1,Math.ceil(y+Rr)),i2=1/(Rr*Rr);
+ for(let j=y0;j<=y1;j++){const dy=j-y;for(let i=x0;i<=x1;i++){const dx=i-x,q=1-(dx*dx+dy*dy)*i2;if(q>0)F[j*W+i]+=q*q}}}
+function ray(x,y,ang,len,w0,w1,wig,tip){let px=x,py=y,a=ang;const n=Math.ceil(len/Math.max(2,w1*.6));
+ for(let k=0;k<=n;k++){const t=k/n;a+=(R()-.5)*wig;px+=Math.cos(a)*len/n;py+=Math.sin(a)*len/n;ball(px,py,w0+(w1-w0)*Math.pow(t,.8))}
+ if(tip)ball(px+Math.cos(a)*w1,py+Math.sin(a)*w1,Math.max(w1*1.9,3));return[px,py,a]}
+function drop(x,y,r,ang,stretch){ball(x,y,r);if(stretch>1)for(let k=1;k<4;k++)ball(x-Math.cos(ang)*r*k*.55*stretch,y-Math.sin(ang)*r*k*.55*stretch,r*(1-k*.22))}
+// splash: centre, size, direction bias (0 = radial), count multipliers
+function splash(cx,cy,S,dir,bias,rays,drops){
+ for(let k=0;k<26;k++){const a=R()*6.283,d=Math.sqrt(R())*S*.55;const off=bias*S*.35;ball(cx+Math.cos(a)*d+Math.cos(dir)*off*R(),cy+Math.sin(a)*d+Math.sin(dir)*off*R(),S*rr(.28,.5))}
+ for(let k=0;k<44;k++){const a=R()*6.283,d=S*rr(.62,.95);ball(cx+Math.cos(a)*d,cy+Math.sin(a)*d,S*rr(.08,.22))}
+ const angs=[];for(let k=0;k<rays;k++){let a=R()*6.283;if(bias>0&&R()<bias)a=dir+(R()-.5)*1.5;angs.push(a);
+  const along=bias>0?Math.max(0,Math.cos(a-dir)):0,len=S*rr(.9,2.2)*(1+along*bias*1.6),w0=S*rr(.09,.17),w1=S*rr(.025,.05);
+  const st=S*rr(.4,.7);const [ex,ey,ea]=ray(cx+Math.cos(a)*st,cy+Math.sin(a)*st,a,len,w0,w1,.18,R()<.75);
+  if(R()<.35){const b=a+(R()<.5?-1:1)*rr(.3,.6);ray(cx+Math.cos(a)*(st+len*.5),cy+Math.sin(a)*(st+len*.5),b,len*rr(.3,.55),w1*1.6,w1*.8,.2,true)}
+  // droplets thrown beyond the ray tip
+  for(let m=0;m<rr(2,7);m++){const d=rr(.1,1.1)*len*.6,sz=S*rr(.02,.065)*(1-m*.08);drop(ex+Math.cos(ea)*d+(R()-.5)*S*.15,ey+Math.sin(ea)*d+(R()-.5)*S*.15,Math.max(2.2,sz),ea,rr(1,2.4))}}
+ for(let k=0;k<drops;k++){let a=R()<.6?angs[Math.floor(R()*angs.length)]+(R()-.5)*.35:R()*6.283;if(bias>0&&R()<bias*.6)a=dir+(R()-.5)*1.2;
+  const d=S*(1.1+Math.pow(R(),1.6)*4.2),sz=Math.max(1.8,S*.075*Math.exp(-(d/S-1)*.55)*rr(.35,1.15));drop(cx+Math.cos(a)*d,cy+Math.sin(a)*d,sz,a,R()<.4?rr(1.2,2.6):1)}
+ for(let k=0;k<drops*1.5;k++){const a=R()*6.283,d=S*rr(1.3,6);ball(cx+Math.cos(a)*d,cy+Math.sin(a)*d,rr(1.6,3.2))}}
+
+// v2 splash, after the reference photo: lumpy directional pool, fingers of mixed length that neck and break into bead chains,
+// power-law droplets thrown mostly forward, teardrops pointing outward, few specks.
+function splash2(cx,cy,S,dir){
+ const fwd=(a)=>Math.cos(a-dir); // 1 ahead, -1 behind
+ // pool: a wandering spine along the throw direction, lumpy
+ let px=cx-Math.cos(dir)*S*.35,py=cy-Math.sin(dir)*S*.35,a=dir;
+ for(let k=0;k<16;k++){a+=(R()-.5)*.9;px+=Math.cos(a)*S*.06;py+=Math.sin(a)*S*.06;ball(px+(R()-.5)*S*.25,py+(R()-.5)*S*.25,S*rr(.22,.42))}
+ for(let k=0;k<28;k++){const b=R()*6.283,d=S*rr(.35,.7)*(1+.25*fwd(b));ball(cx+Math.cos(b)*d,cy+Math.sin(b)*d,S*rr(.06,.17))}
+ // fingers: heavy-tailed lengths, biased forward
+ const nf=13+Math.floor(R()*8);
+ for(let k=0;k<nf;k++){let b=R()<.8?dir+(R()-.5)*3.6:R()*6.283;const f=Math.max(.15,.5+.5*fwd(b));
+  const len=S*(.25+Math.pow(R(),2.2)*2.4)*(.5+f);const w0=S*rr(.08,.16)*(.7+.6*f),w1=w0*rr(.18,.35);
+  const st=S*rr(.45,.65);let x=cx+Math.cos(b)*st,y=cy+Math.sin(b)*st,aa=b;const n=Math.ceil(len/2.5);
+  for(let m=0;m<=n;m++){const t=m/n;aa+=(R()-.5)*.08;x+=Math.cos(aa)*len/n;y+=Math.sin(aa)*len/n;
+   const neck=1-.35*Math.max(0,Math.sin(t*9+k))*t; ball(x,y,Math.max(1.5,(w0+(w1-w0)*Math.pow(t,.6))*neck))}
+  ball(x+Math.cos(aa)*w1*.8,y+Math.sin(aa)*w1*.8,w1*rr(1.5,2.3));
+  // bead chain: Plateau-Rayleigh breakup past the tip
+  let gap=w1*3,r=w1*rr(1.1,1.7);const beads=Math.floor(rr(1,6)*(.4+f));
+  for(let m=0;m<beads;m++){x+=Math.cos(aa)*gap;y+=Math.sin(aa)*gap;aa+=(R()-.5)*.15;drop(x,y,r,aa,rr(1,1.8));gap*=rr(1.2,1.6);r*=rr(.6,.85);if(r<1.6)break}}
+ // free droplets: power-law sizes, forward cone, size falls with distance
+ for(let k=0;k<150;k++){let b=R()<.8?dir+(R()-.5)*3.8:R()*6.283;const f=Math.max(.15,fwd(b)+.3);
+  const d=S*(1+Math.pow(R(),1.8)*3.2*f);const r=Math.max(1.6,S*.11*Math.pow(R(),2.2)*Math.exp(-(d/S-1)*.5));
+  drop(cx+Math.cos(b)*d,cy+Math.sin(b)*d,r,b,r>4&&R()<.5?rr(1.3,2.4):1)}
+ for(let k=0;k<35;k++){const b=dir+(R()-.5)*2.8,d=S*rr(1.2,4.5);ball(cx+Math.cos(b)*d,cy+Math.sin(b)*d,rr(1.4,2.4))}
+}
+// runs: ink that has crept along a crease (game "currents")
+function run(pts,w){for(let k=0;k<pts.length-1;k++){const [x0,y0]=pts[k],[x1,y1]=pts[k+1],n=Math.ceil(Math.hypot(x1-x0,y1-y0)/3);for(let m=0;m<n;m++){const t=m/n;const ww=w*(.75+.5*vn((x0+(x1-x0)*t)*.05,(y0+(y1-y0)*t)*.05));ball(x0+(x1-x0)*t,y0+(y1-y0)*t,ww)}}}
+
+if(STYLE==='play'){ for(const [x,y,S,sd] of [[210,430,52,3],[560,330,44,5],[600,880,56,8],[230,1060,48,9],[430,1380,40,12],[150,760,30,14]]){s=sd*2654435761>>>0;splash(x,y,S,0,0,16,70)}
+ // carve blotted paths: wide orbit around (600,880) r=120, quick orbit around (230,1060) r=55
+ const carve=(cx,cy,r,a0,a1,pad)=>{for(let a=a0;a<a1;a+=.02){const px=cx+Math.cos(a)*r,py=cy+Math.sin(a)*r;const x0=Math.max(0,px-pad|0),x1=Math.min(W-1,px+pad|0),y0=Math.max(0,py-pad|0),y1=Math.min(H-1,py+pad|0);for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++)if((i-px)**2+(j-py)**2<pad*pad)F[j*W+i]*=.0}};
+ carve(600,880,120,-.6,3.2,34); carve(230,1060,55,-1,5.2,26); }
+if(STYLE==='ref'){ splash2(330,860,170,-0.35); }
+if(STYLE==='play2'){ for(const [x,y,S,d,sd] of [[220,420,58,-.4,3],[560,300,48,2.6,5],[590,860,62,1.9,8],[230,1080,52,-1.2,9],[450,1400,46,.3,12],[170,740,36,.9,14],[560,1180,30,-2.4,21]]){s=sd*2654435761>>>0;splash2(x,y,S,d)} }
+if(STYLE==='burst'){ splash(400,760,150,0,0,22,180); }
+if(STYLE==='spill'){ splash(330,900,165,-0.55,.85,20,200); splash(610,420,40,2.2,.4,9,40); }
+if(STYLE==='pour'){ splash(380,620,135,1.35,.45,18,150);
+  run([[380,700],[372,820],[392,960],[410,1090],[402,1230],[420,1340]],15); ball(420,1352,26); splash(140,1250,34,-.4,.3,8,30); }
+
+// ---- shading ----
+const THR=.37, mask=new Float32Array(W*H), h=new Float32Array(W*H);
+for(let i=0;i<W*H;i++){const f=F[i];const a=Math.min(1,Math.max(0,(f-THR+.035)/.07));mask[i]=a*a*(3-2*a);h[i]=f>THR?13*Math.sqrt(Math.min(1,(f-THR)/.9)):0}
+function blur(src,r){const a=new Float32Array(W*H),b=new Float32Array(W*H),n=2*r+1;
+ for(let y=0;y<H;y++){let acc=0;for(let x=-r;x<=r;x++)acc+=src[y*W+Math.min(W-1,Math.max(0,x))];for(let x=0;x<W;x++){a[y*W+x]=acc/n;acc+=src[y*W+Math.min(W-1,x+r+1)]-src[y*W+Math.max(0,x-r)]}}
+ for(let x=0;x<W;x++){let acc=0;for(let y=-r;y<=r;y++)acc+=a[Math.min(H-1,Math.max(0,y))*W+x];for(let y=0;y<H;y++){b[y*W+x]=acc/n;acc+=a[Math.min(H-1,y+r+1)*W+x]-a[Math.max(0,y-r)*W+x]}}return b}
+const hs=blur(h,2), sh=blur(blur(mask,5),5), halo=blur(mask,3);
+// paper height + albedo
+const ph=new Float32Array(W*H);const folds=[[0,H*.36,W,H*.33],[W*.58,0,W*.63,H]];
+function foldDist(x,y,[ax,ay,bx,by]){const dx=bx-ax,dy=by-ay,t=((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy);const qx=ax+dx*t,qy=ay+dy*t;return Math.hypot(x-qx,y-qy)}
+for(let y=0;y<H;y++)for(let x=0;x<W;x++){let v=fbm(x*.012,y*.012,4)*2.2+fbm(x*.09,y*.09,3)*.55+vn(x*.6,y*.6)*.12;
+ for(const f of folds){const d=foldDist(x,y,f)+ (fbm(x*.02,y*.02,2)-.5)*10;v-=1.6*Math.exp(-d*d/120)}ph[y*W+x]=v}
+const L=[-.55,-.62,.56];{const n=Math.hypot(...L);L[0]/=n;L[1]/=n;L[2]/=n}
+const Hv=[L[0],L[1],L[2]+1];{const n=Math.hypot(...Hv);Hv[0]/=n;Hv[1]/=n;Hv[2]/=n}
+// hairline cracks into an albedo multiplier
+const crack=new Float32Array(W*H).fill(1);for(let k=0;k<7;k++){let x=R()*W,y=R()*H,a=R()*6.283;for(let i=0;i<160;i++){a+=(R()-.5)*.7;x+=Math.cos(a)*2.2;y+=Math.sin(a)*2.2;const ix=x|0,iy=y|0;if(ix>0&&iy>0&&ix<W&&iy<H)crack[iy*W+ix]=.72}}
+const c=document.getElementById('c'),ctx=c.getContext('2d'),img=ctx.createImageData(W,H),o=img.data;
+for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x;
+ // paper
+ const gx=(ph[i+1]-ph[i-1])*.9,gy=(ph[i+W]-ph[i-W])*.9;let nx=-gx,ny=-gy,nz=1;{const n=Math.hypot(nx,ny,nz);nx/=n;ny/=n;nz/=n}
+ const dif=Math.max(0,nx*L[0]+ny*L[1]+nz*L[2]);
+ const ex=(x/W-.5),ey=(y/H-.5),vig=Math.min(1,Math.pow(Math.max(Math.abs(ex)*2,Math.abs(ey)*2),5)*.55+ (ex*ex+ey*ey)*.35);
+ const blot=fbm(x*.004+7,y*.004+3,3),age=Math.max(0,blot-.52)*1.4+vig;
+ let pr=.935-.22*age,pg=.905-.27*age,pb=.83-.36*age;const grain=.94+.1*fbm(x*.15,y*.15,2);
+ const lit=(.42+.68*dif)*grain*crack[i];pr*=lit;pg*=lit;pb*=lit;
+ // contact shadow (offset away from light) + thin bleed halo soaked into fibres
+ const so=sh[Math.min(H-1,y+5)*W+Math.min(W-1,x+5)];const shade=1-.38*so;pr*=shade;pg*=shade;pb*=shade;
+ const hb=halo[i]*(1-mask[i])*(.6+.6*vn(x*.4,y*.4));pr*=1-.55*hb;pg*=1-.58*hb;pb*=1-.6*hb;
+ // ink
+ const m=mask[i];let r=pr,g=pg,b=pb;
+ if(m>0){const ix=(hs[i+1]-hs[i-1])*.5,iy=(hs[i+W]-hs[i-W])*.5;let Nx=-ix*1.4,Ny=-iy*1.4,Nz=1;{const n=Math.hypot(Nx,Ny,Nz);Nx/=n;Ny/=n;Nz/=n}
+  const ndh=Math.max(0,Nx*Hv[0]+Ny*Hv[1]+Nz*Hv[2]);const spec=Math.pow(ndh,220)*2.4+Math.pow(ndh,28)*.10;
+  // reflection of a soft studio strip + room
+  const Rx=2*Nz*Nx,Ry=2*Nz*Ny,Rz=2*Nz*Nz-1;const strip=Math.max(0,1-Math.abs(Rx+Ry*.35+.42)/.09)*Math.max(0,1-Math.abs(Ry+.25)/.35);
+  const fres=.04+.96*Math.pow(1-Nz,5);const env=.10+.10*(-Ry)+.22*Math.pow(Math.max(0,1-Math.hypot(Rx+.25,Ry+.3)/.5),2);
+  const inkc=.028+fres*env+strip*.55*(.4+fres)+spec;r=pr*(1-m)+inkc*m;g=pg*(1-m)+inkc*m;b=pb*(1-m)+(inkc*1.03+.004)*m}
+ const k=i*4;o[k]=Math.min(255,r*255);o[k+1]=Math.min(255,g*255);o[k+2]=Math.min(255,b*255);o[k+3]=255}
+ctx.putImageData(img,0,0);
+if(STYLE==='play'){const x=ctx;
+ function pad(px,py,r,life,kind,ang){
+  x.save();x.translate(px,py);
+  x.fillStyle='rgba(60,45,30,.28)';x.beginPath();x.arc(5,7,r,0,7);x.fill();
+  const g=x.createRadialGradient(-r*.3,-r*.35,r*.1,0,0,r);g.addColorStop(0,'#fffdf8');g.addColorStop(1,'#e9e4d8');x.fillStyle=g;x.beginPath();x.arc(0,0,r,0,7);x.fill();
+  // felt texture
+  for(let i=0;i<220;i++){const a=Math.random()*6.283,d=Math.sqrt(Math.random())*r*.92;x.fillStyle='rgba(120,110,95,.10)';x.fillRect(Math.cos(a)*d,Math.sin(a)*d,1.5,1.5)}
+  // soaked ink on underside edge
+  x.strokeStyle='rgba(15,15,18,.55)';x.lineWidth=r*.16;x.beginPath();x.arc(0,0,r*.86,ang+1.2,ang+2.6);x.stroke();
+  x.strokeStyle='#141316';x.lineWidth=3;x.beginPath();x.arc(0,0,r,0,7);x.stroke();
+  if(kind==='wide'){x.lineWidth=2;x.beginPath();x.arc(0,0,r*.42,0,7);x.stroke();}
+  else{x.fillStyle='#141316';for(const a of [0,2.09,4.19]){x.beginPath();x.moveTo(Math.cos(ang+a)*r*.5,Math.sin(ang+a)*r*.5);x.lineTo(Math.cos(ang+a+.5)*r*.2,Math.sin(ang+a+.5)*r*.2);x.lineTo(Math.cos(ang+a-.5)*r*.2,Math.sin(ang+a-.5)*r*.2);x.fill()}}
+  // life ring
+  x.lineWidth=6;x.strokeStyle='rgba(255,253,245,.9)';x.beginPath();x.arc(0,0,r+10,0,7);x.stroke();x.strokeStyle='#141316';x.lineWidth=4;x.beginPath();x.arc(0,0,r+10,-1.57,-1.57+6.283*life);x.stroke();
+  x.restore()}
+ function orbit(cx,cy,r,a,kind){x.save();x.setLineDash(kind==='wide'?[10,12]:[5,6]);x.strokeStyle='rgba(20,20,22,.45)';x.lineWidth=2;x.beginPath();x.arc(cx,cy,r,0,7);x.stroke();x.restore();
+  // direction arrow
+  const ax=cx+Math.cos(a+.35)*r,ay=cy+Math.sin(a+.35)*r,ta=a+.35+1.57;x.fillStyle='rgba(20,20,22,.6)';x.beginPath();x.moveTo(ax+Math.cos(ta)*12,ay+Math.sin(ta)*12);x.lineTo(ax+Math.cos(ta+2.5)*9,ay+Math.sin(ta+2.5)*9);x.lineTo(ax+Math.cos(ta-2.5)*9,ay+Math.sin(ta-2.5)*9);x.fill()}
+ orbit(600,880,120,3.2,'wide');pad(600+Math.cos(3.2)*120,880+Math.sin(3.2)*120,40,.55,'wide',3.2);
+ orbit(230,1060,55,5.2,'quick');for(let k=1;k<4;k++){x.strokeStyle=`rgba(20,20,22,${.25-k*.06})`;x.lineWidth=26-k*5;x.beginPath();x.arc(230,1060,55,5.2-k*.28,5.2-k*.28+.2);x.stroke()}
+ pad(230+Math.cos(5.2)*55,1060+Math.sin(5.2)*55,28,.8,'quick',5.2);
+ // labels
+ x.font='600 24px ui-sans-serif,system-ui,-apple-system';x.textAlign='center';
+ const tag=(px,py,s)=>{const w=x.measureText(s).width+24;x.fillStyle='rgba(255,255,255,.92)';x.beginPath();x.roundRect(px-w/2,py-20,w,36,18);x.fill();x.fillStyle='#141316';x.fillText(s,px,py+7)};
+ tag(600,1040,'wide · big circle');tag(250,1170,'quick · fast circle');
+ // bottom bar: two buttons
+ const btn=(px,kind,label,cost,cd)=>{x.fillStyle='rgba(255,255,255,.94)';x.strokeStyle='#e4e2dc';x.lineWidth=2;x.beginPath();x.roundRect(px-130,1520,260,120,28);x.fill();x.stroke();
+  if(cd){x.fillStyle='rgba(20,20,22,.08)';x.beginPath();x.roundRect(px-130,1520,260*cd,120,28);x.fill()}
+  pad(px-70,1580,kind==='wide'?30:22,1,kind,0.5);x.fillStyle='#141316';x.textAlign='left';x.font='600 28px ui-sans-serif,system-ui';x.fillText(label,px-22,1572);x.font='500 22px ui-sans-serif,system-ui';x.fillStyle='#8a8780';x.fillText('↑ '+cost+' xp',px-22,1608)};
+ btn(220,'wide','wide',40,0);btn(560,'quick','quick',40,.35);
+ // top HUD
+ x.textAlign='left';x.font='600 34px ui-sans-serif,system-ui';x.fillStyle='#141316';x.fillText('Ink Blot',30,70);
+ x.font='600 26px ui-sans-serif,system-ui';x.textAlign='right';x.fillText('wave 3/10 · 86 xp',750,70);
+ // flower gauge bottom-left above bar
+ x.save();x.translate(70,1440);x.strokeStyle='#141316';x.lineWidth=3;x.beginPath();x.moveTo(0,40);x.quadraticCurveTo(-6,10,4,-10);x.stroke();
+ for(let i=0;i<6;i++){x.save();x.translate(4,-14);x.rotate(i*1.047+.3);x.fillStyle='#fffdf8';x.beginPath();x.ellipse(0,-14,8,14,0,0,7);x.fill();x.stroke();x.restore()}
+ x.restore();x.textAlign='left';x.font='600 30px ui-sans-serif,system-ui';x.fillStyle='#141316';x.fillText('78%',112,1450);x.font='500 20px ui-sans-serif,system-ui';x.fillStyle='#5d5a54';x.fillText('CLEAN',112,1476);
+}
+document.title='done';
+</script></body></html>
