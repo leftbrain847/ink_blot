@@ -10,6 +10,14 @@ Written in Phase 0 from J's brief and his answers on 2026-12-13 ET; J's later an
 - **Shipping steps:** use the ship-pr skill and tell J in one line. In the same PR set `project.yml` (theme `games`; tags `[3d, mobile]`, defaulted because J skipped tags twice, so say so; `active: true`; `public: true`; `what`/`next`), `sprint.config.json` (`project: "Ink Blot"`, `public: true`), and README Run/Test/Deployed.
 - **Repo settings:** ink_blot is public but has no ruleset yet. The checklist was posted to J on 2026-12-13. Set `settings_done: true` only after J confirms.
 
+## Changes since Phase 0 (J, 2026-12-13, in UAT)
+- **No abilities:** still and lift are removed (J: "No still or remove buttons"). Ignore them below.
+- **Blotting fades ink in place:** each cell keeps its ink shape and has a pigment density. A stone fades the density from black through grey and damp paper back to bare paper. Thick, fresh pools resist (push = thickness × density, against the stone's hold). A cell counts as clean once its pigment is below 20%.
+- **Soak toggle** (settings, or `?soak=0`; on by default): ink sinks into the paper over 9 s. Soaked ink fades more slowly and only down to a faint grey ghost, which counts as clean.
+- **No rings around the discs:** each disc fades and lifts away in its last 0.7 s instead.
+- **Creases:** 0 to 2 per game, placed at random.
+- **Not built in v1:** ink creeping along the creases; ink drying into stains (soak replaces it).
+
 ## 1. The game (J, 2026-12-13: "only paper and ink")
 - **The whole screen is one sheet of aged parchment, and nothing else.** No lotus, no pond, no lily pads, no paths to a goal. Portrait view, seen from above with a slight fixed tilt; the camera never moves.
 - **Ink falls in huge, sprawling splashes** in the look J approved. Use **splatter v2** (`splash2()` in `docs/look/splash_proof.html`, stills `docs/look/splash_v2_ref.jpg` and `splash_v2_play2.jpg`), redone after J's reference photo:

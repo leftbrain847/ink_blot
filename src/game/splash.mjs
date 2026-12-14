@@ -39,7 +39,7 @@ export function makeSplash(R, type, cx, cy, size, dir) {
     const len = S * (0.25 + Math.pow(R(), 2.2) * 2.4) * (0.5 + f), w0 = S * rr(0.08, 0.16) * (0.7 + 0.6 * f), w1 = w0 * rr(0.18, 0.35);
     const sd = S * rr(0.45, 0.65);
     let x = cx + Math.cos(b) * sd, y = cy + Math.sin(b) * sd, aa = b;
-    const n = Math.ceil(len / 2.5);
+    const n = Math.ceil(len / (S * 0.03)); // steps scale with the splash, so a smaller splash is the same pattern
     for (let m = 0; m <= n; m++) {
       const t = m / n; aa += (R() - 0.5) * 0.08; x += Math.cos(aa) * len / n; y += Math.sin(aa) * len / n;
       const neck = 1 - 0.35 * Math.max(0, Math.sin(t * 9 + k)) * t;
@@ -51,15 +51,15 @@ export function makeSplash(R, type, cx, cy, size, dir) {
     const beads = Math.floor(rr(1, 6) * (0.4 + f));
     for (let m = 0; m < beads; m++) {
       x += Math.cos(aa) * gap; y += Math.sin(aa) * gap; aa += (R() - 0.5) * 0.15;
-      drop(x, y, r, aa, rr(1, 1.8)); gap *= rr(1.2, 1.6); r *= rr(0.6, 0.85); if (r < 1.6) break;
+      drop(x, y, r, aa, rr(1, 1.8)); gap *= rr(1.2, 1.6); r *= rr(0.6, 0.85); if (r < S * 0.02) break;
     }
   }
   // free droplets: power-law sizes, mostly forward, size falls with distance
   const nd = type.droplets;
   for (let k = 0; k < nd; k++) {
     const b = R() < 0.8 ? dir + (R() - 0.5) * 3.8 : R() * 6.283, f = Math.max(0.15, fwd(b) + 0.3);
-    const d = S * (1 + Math.pow(R(), 1.8) * 3.2 * f), r = Math.max(1.6, S * 0.11 * Math.pow(R(), 2.2) * Math.exp(-(d / S - 1) * 0.5));
-    drop(cx + Math.cos(b) * d, cy + Math.sin(b) * d, r, b, r > 4 && R() < 0.5 ? rr(1.3, 2.4) : 1);
+    const d = S * (1 + Math.pow(R(), 1.8) * 3.2 * f), raw = S * 0.11 * Math.pow(R(), 2.2) * Math.exp(-(d / S - 1) * 0.5), r = Math.max(1.6, raw);
+    drop(cx + Math.cos(b) * d, cy + Math.sin(b) * d, r, b, raw > S * 0.045 && R() < 0.5 ? rr(1.3, 2.4) : 1);
   }
   for (let k = 0; k < Math.round(nd / 4); k++) { const b = dir + (R() - 0.5) * 2.8, d = S * rr(1.2, 4.5); ball(cx + Math.cos(b) * d, cy + Math.sin(b) * d, rr(1.4, 2.4)); }
   return balls;
