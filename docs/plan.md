@@ -13,6 +13,18 @@ Written in Phase 0 from J's brief and his answers on 2026-12-13 ET; J's later an
 ## 1. The game (J, 2026-12-13: "only paper and ink")
 - **The whole screen is one sheet of aged parchment, and nothing else.** No lotus, no pond, no lily pads, no paths to a goal. Portrait view, seen from above with a slight fixed tilt; the camera never moves.
 - **Ink falls in huge, sprawling splashes** in the look J approved: `docs/look/splash_burst.jpg`, rendered by `docs/look/splash_proof.html`. Each splash has a glossy black pool, long tapered rays with bulb tips, a few branches, and a spray of droplets and teardrops. In play each splash is **scaled down but keeps the same pattern**, so **5–10 can be on the sheet at once without fully blotting it**. One splash covers about 2–6% of the sheet; `drops.scale` and `drops.max_on_sheet` are in config.
+- **Everything is photoreal, minimalist 3D (J, 2026-12-13).** The paper, the ink, the blotters and the flower all share one look: real materials, one raking key light, soft contact shadows on the parchment. No flat icons or cartoon sprites anywhere on the sheet. The Phase 0 mocks drew the blotters, flower and buttons flat; that was wrong, so don't copy them.
+  - **Blotters:** real three.js objects with PBR materials.
+    - `wide_blotter`: a flat disc of thick off-white blotting felt, with a small turned pale-wood knob on top.
+    - `quick_blotter`: a smaller, domed felt puck with no knob.
+    - The felt is procedural (fibre normal map plus a slight fuzz rim), and each pad casts a soft shadow on the paper.
+    - As a pad soaks, ink visibly wicks up into the felt from its bottom edge, so it greys with the ink it has taken up.
+    - **Life (7 s):** a thin graphite pencil circle on the paper under the pad shortens as time runs out. At 0 the pad lifts off and fades, leaving a faint damp ring.
+    - The path is not drawn by default; tapping a pad shows its orbit as a faint pencil circle.
+  - **The flower (clean % gauge, bottom left):** a small, real white paper flower (folded petals, thin wire stem) lying on the sheet. Its petals droop and curl as clean % falls and lift as it rises. Next to it, clean % in pencil-grey text.
+  - **Pickers:** the two blotters sit as 3D objects in a slim tray along the bottom edge. Tap one, then tap the sheet. Its cooldown greys the felt and slowly brightens back; the next upgrade's XP cost is small text under it.
+  - **The only flat UI:** small system-font text (wave, XP, clean %) and the x2 / pause / gear controls, in block_drop's restrained chrome. Nothing else is flat.
+  - **Budget:** the blotters are low-poly lathes (≤ 2k triangles each), instanced, sharing one procedural felt texture (256² phone, 512² desktop) and baked into `ink/memory.mjs`'s MB log. Shadows are a blurred contact-shadow quad per object, not a shadow map, to stay inside the phone budget.
 - **Goal: keep as much of the sheet clean as you can.** The score is **clean %**, the share of the sheet with no ink on it. There is no protected spot: ink anywhere counts the same.
 - **The flower, bottom left, is only a gauge.** It's a small ink-line flower that wilts as clean % falls and lifts again as it rises; it has no gameplay of its own. The exact clean % is shown next to it.
 - **Cleaners go anywhere you tap** (J: "wherever you see fit"). There are no build plots. Placement is limited only by the cooldown and the cap on active blotters (see Cleaners below). Blotters *can* be dropped onto wet ink; that's the point.
@@ -66,7 +78,7 @@ src/
     progress.mjs
     events.mjs   impact(balls), clean(x,y,r,amount), creep, dry, wave_clear, end: what the renderer listens to
   ink/      the renderer: self-contained, shaped to move into 3D_engine later (see section 5)
-  view/     three.js scene, blotter sprites with life rings, the flower gauge, telegraph rings
+  view/     three.js scene: 3D felt blotters (pencil life circles), paper flower gauge, drop telegraphs, the flower gauge, telegraph rings
   ui/       DOM HUD, pickers, settings, overlays
   page.html  style.css
 vendor/three/  three 0.160.0 (module build + LICENSE); build.mjs inlines it; never fetched at runtime
