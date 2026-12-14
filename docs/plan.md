@@ -12,7 +12,13 @@ Written in Phase 0 from J's brief and his answers on 2026-12-13 ET; J's later an
 
 ## 1. The game (J, 2026-12-13: "only paper and ink")
 - **The whole screen is one sheet of aged parchment, and nothing else.** No lotus, no pond, no lily pads, no paths to a goal. Portrait view, seen from above with a slight fixed tilt; the camera never moves.
-- **Ink falls in huge, sprawling splashes** in the look J approved: `docs/look/splash_burst.jpg`, rendered by `docs/look/splash_proof.html`. Each splash has a glossy black pool, long tapered rays with bulb tips, a few branches, and a spray of droplets and teardrops. In play each splash is **scaled down but keeps the same pattern**, so **5–10 can be on the sheet at once without fully blotting it**. One splash covers about 2–6% of the sheet; `drops.scale` and `drops.max_on_sheet` are in config.
+- **Ink falls in huge, sprawling splashes** in the look J approved. Use **splatter v2** (`splash2()` in `docs/look/splash_proof.html`, stills `docs/look/splash_v2_ref.jpg` and `splash_v2_play2.jpg`), redone after J's reference photo:
+  - a lumpy, off-centre pool;
+  - spray thrown mostly in one direction;
+  - 13–20 fingers of very mixed length, thick at the base, tapering and necking, then breaking into bead chains that shrink and spread out;
+  - droplets of very mixed sizes, the large ones stretched into teardrops pointing outward, and few tiny specks.
+
+  The direction of each drop's throw comes from the drop's seeded angle. The earlier radial burst (`splash_burst.jpg`) is superseded. Each splash has a glossy black pool, long tapered rays with bulb tips, a few branches, and a spray of droplets and teardrops. In play each splash is **scaled down but keeps the same pattern**, so **5–10 can be on the sheet at once without fully blotting it**. One splash covers about 2–6% of the sheet; `drops.scale` and `drops.max_on_sheet` are in config.
 - **Everything is photoreal, minimalist 3D (J, 2026-12-13).** The paper, the ink, the blotters and the flower all share one look: real materials, one raking key light, soft contact shadows on the parchment. No flat icons or cartoon sprites anywhere on the sheet. The Phase 0 mocks drew the blotters, flower and buttons flat; that was wrong, so don't copy them.
   - **Blotters:** real three.js objects with PBR materials.
     - `wide_blotter`: a flat disc of thick off-white blotting felt, with a small turned pale-wood knob on top.
