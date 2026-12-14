@@ -1,0 +1,85 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block;width:390px;height:844px}</style></head><body>
+<canvas id="c" width="780" height="1688"></canvas>
+<script>
+// Proof render: per-pixel shading of a procedural ink-thickness field over procedural parchment.
+// Same maths the game's fragment shader will run; done on CPU here for a still.
+const Q=new URLSearchParams(location.search), SEED=+(Q.get('seed')||1), STYLE=Q.get('style')||'burst';
+const W=780,H=1688; let s=SEED*2654435761>>>0;
+const R=()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const rr=(a,b)=>a+(b-a)*R();
+// value noise + fbm
+const PERM=new Uint8Array(512);{const p=[...Array(256).keys()];for(let i=255;i>0;i--){const j=Math.floor(R()*(i+1));[p[i],p[j]]=[p[j],p[i]]}for(let i=0;i<512;i++)PERM[i]=p[i&255]}
+const hsh=(x,y)=>PERM[(PERM[x&255]+y)&511]/255;
+function vn(x,y){const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi,u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);
+ const a=hsh(xi,yi),b=hsh(xi+1,yi),c=hsh(xi,yi+1),d=hsh(xi+1,yi+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v}
+function fbm(x,y,o=5){let f=0,a=.5,fr=1;for(let i=0;i<o;i++){f+=a*vn(x*fr,y*fr);fr*=2.03;a*=.5}return f}
+
+// ---- ink field: metaballs ----
+const F=new Float32Array(W*H);
+function ball(x,y,r){const Rr=r*1.6,x0=Math.max(0,Math.floor(x-Rr)),x1=Math.min(W-1,Math.ceil(x+Rr)),y0=Math.max(0,Math.floor(y-Rr)),y1=Math.min(H-1,Math.ceil(y+Rr)),i2=1/(Rr*Rr);
+ for(let j=y0;j<=y1;j++){const dy=j-y;for(let i=x0;i<=x1;i++){const dx=i-x,q=1-(dx*dx+dy*dy)*i2;if(q>0)F[j*W+i]+=q*q}}}
+function ray(x,y,ang,len,w0,w1,wig,tip){let px=x,py=y,a=ang;const n=Math.ceil(len/Math.max(2,w1*.6));
+ for(let k=0;k<=n;k++){const t=k/n;a+=(R()-.5)*wig;px+=Math.cos(a)*len/n;py+=Math.sin(a)*len/n;ball(px,py,w0+(w1-w0)*Math.pow(t,.8))}
+ if(tip)ball(px+Math.cos(a)*w1,py+Math.sin(a)*w1,Math.max(w1*1.9,3));return[px,py,a]}
+function drop(x,y,r,ang,stretch){ball(x,y,r);if(stretch>1)for(let k=1;k<4;k++)ball(x-Math.cos(ang)*r*k*.55*stretch,y-Math.sin(ang)*r*k*.55*stretch,r*(1-k*.22))}
+// splash: centre, size, direction bias (0 = radial), count multipliers
+function splash(cx,cy,S,dir,bias,rays,drops){
+ for(let k=0;k<26;k++){const a=R()*6.283,d=Math.sqrt(R())*S*.55;const off=bias*S*.35;ball(cx+Math.cos(a)*d+Math.cos(dir)*off*R(),cy+Math.sin(a)*d+Math.sin(dir)*off*R(),S*rr(.28,.5))}
+ for(let k=0;k<44;k++){const a=R()*6.283,d=S*rr(.62,.95);ball(cx+Math.cos(a)*d,cy+Math.sin(a)*d,S*rr(.08,.22))}
+ const angs=[];for(let k=0;k<rays;k++){let a=R()*6.283;if(bias>0&&R()<bias)a=dir+(R()-.5)*1.5;angs.push(a);
+  const along=bias>0?Math.max(0,Math.cos(a-dir)):0,len=S*rr(.9,2.2)*(1+along*bias*1.6),w0=S*rr(.09,.17),w1=S*rr(.025,.05);
+  const st=S*rr(.4,.7);const [ex,ey,ea]=ray(cx+Math.cos(a)*st,cy+Math.sin(a)*st,a,len,w0,w1,.18,R()<.75);
+  if(R()<.35){const b=a+(R()<.5?-1:1)*rr(.3,.6);ray(cx+Math.cos(a)*(st+len*.5),cy+Math.sin(a)*(st+len*.5),b,len*rr(.3,.55),w1*1.6,w1*.8,.2,true)}
+  // droplets thrown beyond the ray tip
+  for(let m=0;m<rr(2,7);m++){const d=rr(.1,1.1)*len*.6,sz=S*rr(.02,.065)*(1-m*.08);drop(ex+Math.cos(ea)*d+(R()-.5)*S*.15,ey+Math.sin(ea)*d+(R()-.5)*S*.15,Math.max(2.2,sz),ea,rr(1,2.4))}}
+ for(let k=0;k<drops;k++){let a=R()<.6?angs[Math.floor(R()*angs.length)]+(R()-.5)*.35:R()*6.283;if(bias>0&&R()<bias*.6)a=dir+(R()-.5)*1.2;
+  const d=S*(1.1+Math.pow(R(),1.6)*4.2),sz=Math.max(1.8,S*.075*Math.exp(-(d/S-1)*.55)*rr(.35,1.15));drop(cx+Math.cos(a)*d,cy+Math.sin(a)*d,sz,a,R()<.4?rr(1.2,2.6):1)}
+ for(let k=0;k<drops*1.5;k++){const a=R()*6.283,d=S*rr(1.3,6);ball(cx+Math.cos(a)*d,cy+Math.sin(a)*d,rr(1.6,3.2))}}
+// runs: ink that has crept along a crease (game "currents")
+function run(pts,w){for(let k=0;k<pts.length-1;k++){const [x0,y0]=pts[k],[x1,y1]=pts[k+1],n=Math.ceil(Math.hypot(x1-x0,y1-y0)/3);for(let m=0;m<n;m++){const t=m/n;const ww=w*(.75+.5*vn((x0+(x1-x0)*t)*.05,(y0+(y1-y0)*t)*.05));ball(x0+(x1-x0)*t,y0+(y1-y0)*t,ww)}}}
+
+if(STYLE==='burst'){ splash(400,760,150,0,0,22,180); }
+if(STYLE==='spill'){ splash(330,900,165,-0.55,.85,20,200); splash(610,420,40,2.2,.4,9,40); }
+if(STYLE==='pour'){ splash(380,620,135,1.35,.45,18,150);
+  run([[380,700],[372,820],[392,960],[410,1090],[402,1230],[420,1340]],15); ball(420,1352,26); splash(140,1250,34,-.4,.3,8,30); }
+
+// ---- shading ----
+const THR=.37, mask=new Float32Array(W*H), h=new Float32Array(W*H);
+for(let i=0;i<W*H;i++){const f=F[i];const a=Math.min(1,Math.max(0,(f-THR+.035)/.07));mask[i]=a*a*(3-2*a);h[i]=f>THR?13*Math.sqrt(Math.min(1,(f-THR)/.9)):0}
+function blur(src,r){const a=new Float32Array(W*H),b=new Float32Array(W*H),n=2*r+1;
+ for(let y=0;y<H;y++){let acc=0;for(let x=-r;x<=r;x++)acc+=src[y*W+Math.min(W-1,Math.max(0,x))];for(let x=0;x<W;x++){a[y*W+x]=acc/n;acc+=src[y*W+Math.min(W-1,x+r+1)]-src[y*W+Math.max(0,x-r)]}}
+ for(let x=0;x<W;x++){let acc=0;for(let y=-r;y<=r;y++)acc+=a[Math.min(H-1,Math.max(0,y))*W+x];for(let y=0;y<H;y++){b[y*W+x]=acc/n;acc+=a[Math.min(H-1,y+r+1)*W+x]-a[Math.max(0,y-r)*W+x]}}return b}
+const hs=blur(h,2), sh=blur(blur(mask,5),5), halo=blur(mask,3);
+// paper height + albedo
+const ph=new Float32Array(W*H);const folds=[[0,H*.36,W,H*.33],[W*.58,0,W*.63,H]];
+function foldDist(x,y,[ax,ay,bx,by]){const dx=bx-ax,dy=by-ay,t=((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy);const qx=ax+dx*t,qy=ay+dy*t;return Math.hypot(x-qx,y-qy)}
+for(let y=0;y<H;y++)for(let x=0;x<W;x++){let v=fbm(x*.012,y*.012,4)*2.2+fbm(x*.09,y*.09,3)*.55+vn(x*.6,y*.6)*.12;
+ for(const f of folds){const d=foldDist(x,y,f)+ (fbm(x*.02,y*.02,2)-.5)*10;v-=1.6*Math.exp(-d*d/120)}ph[y*W+x]=v}
+const L=[-.55,-.62,.56];{const n=Math.hypot(...L);L[0]/=n;L[1]/=n;L[2]/=n}
+const Hv=[L[0],L[1],L[2]+1];{const n=Math.hypot(...Hv);Hv[0]/=n;Hv[1]/=n;Hv[2]/=n}
+// hairline cracks into an albedo multiplier
+const crack=new Float32Array(W*H).fill(1);for(let k=0;k<7;k++){let x=R()*W,y=R()*H,a=R()*6.283;for(let i=0;i<160;i++){a+=(R()-.5)*.7;x+=Math.cos(a)*2.2;y+=Math.sin(a)*2.2;const ix=x|0,iy=y|0;if(ix>0&&iy>0&&ix<W&&iy<H)crack[iy*W+ix]=.72}}
+const c=document.getElementById('c'),ctx=c.getContext('2d'),img=ctx.createImageData(W,H),o=img.data;
+for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x;
+ // paper
+ const gx=(ph[i+1]-ph[i-1])*.9,gy=(ph[i+W]-ph[i-W])*.9;let nx=-gx,ny=-gy,nz=1;{const n=Math.hypot(nx,ny,nz);nx/=n;ny/=n;nz/=n}
+ const dif=Math.max(0,nx*L[0]+ny*L[1]+nz*L[2]);
+ const ex=(x/W-.5),ey=(y/H-.5),vig=Math.min(1,Math.pow(Math.max(Math.abs(ex)*2,Math.abs(ey)*2),5)*.55+ (ex*ex+ey*ey)*.35);
+ const blot=fbm(x*.004+7,y*.004+3,3),age=Math.max(0,blot-.52)*1.4+vig;
+ let pr=.935-.22*age,pg=.905-.27*age,pb=.83-.36*age;const grain=.94+.1*fbm(x*.15,y*.15,2);
+ const lit=(.42+.68*dif)*grain*crack[i];pr*=lit;pg*=lit;pb*=lit;
+ // contact shadow (offset away from light) + thin bleed halo soaked into fibres
+ const so=sh[Math.min(H-1,y+5)*W+Math.min(W-1,x+5)];const shade=1-.38*so;pr*=shade;pg*=shade;pb*=shade;
+ const hb=halo[i]*(1-mask[i])*(.6+.6*vn(x*.4,y*.4));pr*=1-.55*hb;pg*=1-.58*hb;pb*=1-.6*hb;
+ // ink
+ const m=mask[i];let r=pr,g=pg,b=pb;
+ if(m>0){const ix=(hs[i+1]-hs[i-1])*.5,iy=(hs[i+W]-hs[i-W])*.5;let Nx=-ix*1.4,Ny=-iy*1.4,Nz=1;{const n=Math.hypot(Nx,Ny,Nz);Nx/=n;Ny/=n;Nz/=n}
+  const ndh=Math.max(0,Nx*Hv[0]+Ny*Hv[1]+Nz*Hv[2]);const spec=Math.pow(ndh,220)*2.4+Math.pow(ndh,28)*.10;
+  // reflection of a soft studio strip + room
+  const Rx=2*Nz*Nx,Ry=2*Nz*Ny,Rz=2*Nz*Nz-1;const strip=Math.max(0,1-Math.abs(Rx+Ry*.35+.42)/.09)*Math.max(0,1-Math.abs(Ry+.25)/.35);
+  const fres=.04+.96*Math.pow(1-Nz,5);const env=.10+.10*(-Ry);
+  const inkc=.028+fres*env+strip*.55*(.4+fres)+spec;r=pr*(1-m)+inkc*m;g=pg*(1-m)+inkc*m;b=pb*(1-m)+(inkc*1.03+.004)*m}
+ const k=i*4;o[k]=Math.min(255,r*255);o[k+1]=Math.min(255,g*255);o[k+2]=Math.min(255,b*255);o[k+3]=255}
+ctx.putImageData(img,0,0);document.title='done';
+</script></body></html>

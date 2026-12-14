@@ -1,173 +1,163 @@
 # ink_blot: build plan (Phase 1)
 
-Written in Phase 0 from J's brief and answers (2026-12-13 ET). Phase 1 builds this. Anything marked **(J to OK)** is a proposal: build it as written unless J changes it.
+Written in Phase 0 from J's brief and his answers on 2026-12-13 ET; J's later answers replace the original brief wherever they differ. Phase 1 builds this plan. Items marked **(J to OK)** are proposals: build them as written unless J changes them.
 
 ## 0. Deadline and shipping
-- **Sprint day: 2026-12-14 ET.** It lands only when `snapshots/2026-12-14 - Ink Blot.html` is merged to `main` before **midnight ET Dec 14** and index_engine's `python tools/check_day.py leftbrain847/ink_blot --project "Ink Blot" --public` says `OK`. Don't snapshot before 00:00 ET Dec 14, or it gets the wrong date. If anything blocks the merge, ask J at once with a one-tap question that names the deadline.
-- **Public day:** yes (`--public`). **Scope:** the daily-builds page is the whole target. No friends link, no Play.
-- **Pipeline:** sprint_template, like block_drop (J's OK). `scripts/build.mjs` inlines `src/` and a vendored three.js into one self-contained page. `node scripts/snapshot.mjs dist/page.html --public`.
-- **First publish must work in iPhone Safari.** UAT happens in this session. Publish the page as a private Claude artifact, and J opens it on his iPhone 14 Plus. `?debug=1` shows an overlay with caps, tier, fps, GPU MB and any errors, so a screenshot from J is a full report. Locally, also test in headless Chromium at 390×844, with WebGL2 disabled, to exercise the fallback. This container has no WebKit, and Playwright must not be installed.
-- **Ship:** Using skill: ship-pr. Before the PR, set in the same PR: `project.yml` (theme `games`, tags `[3d, mobile]` since J skipped tags twice, so say so in the report; `active: true`, `public: true`, `what`/`next`), `sprint.config.json` (`project: "Ink Blot"`, `public: true`) and the README Run/Test/Deployed.
-- **Repo settings:** ink_blot is public and has no ruleset. The checklist was posted to J on 2026-12-13. Set `settings_done: true` only once J confirms.
+- **Sprint day: 2026-12-14 ET.** The day lands only when `snapshots/2026-12-14 - Ink Blot.html` is merged to `main` before **midnight ET on Dec 14** and index_engine's `python tools/check_day.py leftbrain847/ink_blot --project "Ink Blot" --public` says `OK`. Don't snapshot before 00:00 ET Dec 14. If anything blocks the merge, ask J at once with a one-tap question that names the deadline.
+- **Public day:** yes (`--public`). **Scope:** the daily-builds page only, with no friends link and no Play build.
+- **Pipeline:** sprint_template, like block_drop (J OK'd it). `scripts/build.mjs` inlines `src/` and a vendored three.js into one self-contained page; ship it with `node scripts/snapshot.mjs dist/page.html --public`.
+- **The first publish must work in iPhone Safari.** UAT happens in-session: publish the page as a private Claude artifact and J opens it on his iPhone 14 Plus. `?debug=1` shows caps, quality tier, fps, GPU MB and any errors, so J's screenshot is a full report. Locally, also test headless Chromium at 390×844, once with WebGL2 disabled. This container has no WebKit, and Playwright must not be installed.
+- **Shipping steps:** use the ship-pr skill and tell J in one line. In the same PR set `project.yml` (theme `games`; tags `[3d, mobile]`, defaulted because J skipped tags twice, so say so; `active: true`; `public: true`; `what`/`next`), `sprint.config.json` (`project: "Ink Blot"`, `public: true`), and README Run/Test/Deployed.
+- **Repo settings:** ink_blot is public but has no ruleset yet. The checklist was posted to J on 2026-12-13. Set `settings_done: true` only after J confirms.
 
-## 1. Theme (re-themed to paper; J chose "re-theme to paper")
-- **Look 2 (J, 2026-12-13):** chosen from a stock photo J sent of ink spilled on vintage parchment. Use it as a style reference only: never copy, trace or ship that image or any part of it.
-- **Surface:** a full-screen sheet of aged, off-white parchment. Fine grain, soft fold creases and a few hairline cracks, warmer and darker toward the deckled edges (vignette). Portrait, seen from above with a slight fixed tilt (camera fixed, no pinch or rotate). A low raking key light picks out the creases.
-- **Ink:** thick, glossy, wet black ink that pools on top of the parchment. Drops fall, and a faint shadow ring on the paper shows where each lands about 1 s ahead. On impact it splashes: a pool with crisp, irregular edges, radiating finger-like rays, and satellite droplets, each with a bright specular highlight. The pools then run along the fold creases (the "currents") toward the centre and leave thin trails. Only a very thin bleed halo soaks into the paper; it never feathers like watercolour.
-- **Protect:** a white **origami lotus** at the centre. Lives = its petals (default 20). It visibly unfolds and droops as petals are lost, and refolds crisply when a wave clears. This is visual only, with no gameplay penalty.
-- **Currency:** `clarity`, earned by clearing ink.
-- **Build plots:** **wax resist circles**, pale waxy discs pressed into the paper (wax repels ink). Each sheet has its own plot layout and channel field. **(J to OK)**
-- **Defenders (3, each with 3 upgrade tiers), (J to OK)**:
-  - `blotter`: a round blotting pad that roams a radius and soaks up ink (the koi role). Melee, area.
-  - `pipette`: a glass dropper that draws up one ink target at range (the frog role). Single target.
-  - `salt`: a scatter of coarse salt that pulls the pigment and makes the wet slow. A zone that slows and filters, with a small damage-over-time (the reeds role). Salt on wet ink is a real watercolour effect, a starburst, so it draws the eye.
-- **Enemies** (told apart by shape, size and motion, never by colour; every one has a crisp outline):
-  - `blot`: big, round, slow, tanky. Slow breathing pulse.
-  - `drip`: small teardrop, fast, weak. Streaks along the channel.
-  - `splatter`: spiky star. Splits into 3 `drip`s on death.
-  - `wash`: a wide, thin, translucent sheet edged with a dashed outline. Low hp, wide body, hit by area attacks.
-  - `stain`: a ringed, concentric blot that leaves a mark when it dies or settles. **Two independent toggles** in config and settings (J): `stain.blocks_empty_plot` (the mark blocks an empty wax plot until cleared) and `stain.slows_defenders` (the mark slows defenders within range by 30%). Defaults: both on. Bloom clears marks.
-- **Abilities (two, on cooldowns):**
-  - `dry_spell`: the channels stop flowing for N seconds, so ink stands still. Replaces "still water".
-  - `bloom`: the origami lotus pulses open and clears ink within a radius.
-- **Sheet clouding:** ink you don't clear slowly tints the whole sheet grey. It is capped in config (`clouding.max`) so contrast never drops below a readable level. Enemy outlines are always drawn.
-- **Speed and UI:** x1/x2 toggle, pause, settings sheet (quality tier override, stain toggles, reduce motion, debug overlay). No sound in v1 (J); keep a muted `audio` config slot.
+## 1. The game (J, 2026-12-13: "only paper and ink")
+- **The whole screen is one sheet of aged parchment, and nothing else.** No lotus, no pond, no lily pads, no paths to a goal. Portrait view, seen from above with a slight fixed tilt; the camera never moves.
+- **Ink falls in huge, sprawling splashes** in the look J approved: `docs/look/splash_burst.jpg`, rendered by `docs/look/splash_proof.html`. Each splash has a glossy black pool, long tapered rays with bulb tips, a few branches, and a spray of droplets and teardrops. In play each splash is **scaled down but keeps the same pattern**, so **5–10 can be on the sheet at once without fully blotting it**. One splash covers about 2–6% of the sheet; `drops.scale` and `drops.max_on_sheet` are in config.
+- **Goal: keep as much of the sheet clean as you can.** The score is **clean %**, the share of the sheet with no ink on it. There is no protected spot: ink anywhere counts the same.
+- **The flower, bottom left, is only a gauge.** It's a small ink-line flower that wilts as clean % falls and lifts again as it rises; it has no gameplay of its own. The exact clean % is shown next to it.
+- **Cleaners go anywhere you tap** (J: "wherever you see fit"). There are no build plots. Placement rules: keep a minimum spacing from other cleaners (`cleaners.min_gap`), and you can't place on wet ink.
+- **Ink moves on its own and gets cleaned.** Wet ink creeps slowly, outward and along the sheet's fold creases, until it dries. Cleaners blot it back to clean paper. **(J to OK)** Ink left alone past `ink.dry_s` dries into a stain that only a strong cleaner tier or the `lift` ability removes. This gives "clean it before it sets" urgency.
+- **Momentum (J: "unless their inertia overwhelms the cleaners"):**
+  - Every drop and pool has a `volume` (its hp) and a speed, and `momentum = volume × speed`. Every cleaner has an `absorb_rate` and a `hold`.
+  - A drop that lands inside a cleaner's reach with momentum ≤ `hold` is **caught**: a small splash, blotted quickly.
+  - A drop with momentum above `hold` **splashes through** at full size. The cleaner then absorbs at `absorb_rate × (hold / momentum)^falloff`, and the creeping pool keeps moving.
+  - Holds of overlapping cleaners add up.
+- **Rounds:** waves of drops, each with a shadow ring that marks where it lands about 1 s ahead.
+  - **Lose** when clean % drops below `rules.lose_below` (default 40%): the flower is fully wilted.
+  - **Win** by finishing all waves. **Stars** come from the final clean % (`rules.stars`, default 60 / 75 / 90).
+- **Currency:** `clarity`, earned per unit of ink volume cleaned. Spend it to place, upgrade (3 tiers each) and sell (refund % in config).
+- **Cleaners (3, J to OK the names):**
+  - `blotter`: a round pad that sits where you put it and soaks everything in its radius. High `hold`, medium rate.
+  - `pipette`: a dropper that reaches out and draws up the biggest pool in range, one at a time. Long range, high rate, low `hold`.
+  - `salt`: a salt scatter that stops creep and drying in its zone (and adds slow damage). Zero `hold`, so it supports the others.
+- **Drop types** (told apart by splash shape and how they fall, never by colour):
+  - `blot`: one big heavy drop, a round pool with short rays, high momentum.
+  - `drip`: small, fast and many, falling in a short stream; little splash.
+  - `splatter`: a wide spray of droplets with lots of rays; thin but covers a lot.
+  - `wash`: a flat, thin, wide sheet that creeps fast.
+  - `stain`: a ringed drop that sets as a stain almost at once. Two toggles (J), both on by default: `stain.blocks_placement` (you can't place on it) and `stain.slows_cleaners` (cleaners near it work 30% slower).
+- **Abilities (2, on cooldowns; J to OK):**
+  - `still`: all creep and drying stop for N seconds.
+  - `lift`: tap a spot to clear a circle, dried stains included.
+- **UI:** x1/x2, pause and settings: quality override, stain toggles, reduce motion, debug overlay. No sound in v1 (J); keep a muted `audio` config slot. Use block_drop's chrome: system font stack, its colour tokens, 14 px radius, 11 px uppercase labels, tabular numbers, blurred overlay cards. The HUD is minimal so the paper and ink fill the screen:
+  - **Top:** wave, clarity, x2, pause, gear.
+  - **Bottom left:** the flower with clean %.
+  - **Bottom right:** the two ability buttons.
+  - **Tap on empty paper:** a small radial picker of the 3 cleaners with costs.
+  - **Tap on a cleaner:** upgrade or sell, plus its hold meter (a ring showing the push it faces against its hold).
 
 ## 2. v1 scope (J)
-- **1 sheet ("pond 1"), 10 waves, 3 defenders, all 5 enemy types** (introduced across waves 1–8, mixed in 9–10).
-- Progression code ships anyway: sheets unlock in sequence (one for now), each rated 1–3 stars by petals left (thresholds in config), and progress is saved to localStorage `ink_blot.progress.v1`.
-- Win screen with stars, loss screen at 0 petals, retry.
+- 1 sheet, 10 waves, 3 cleaners, all 5 drop types (introduced over waves 1–8, mixed in 9–10).
+- Ships anyway: sheets unlock in order (one for now), stars saved in localStorage `ink_blot.progress.v1`, and win / loss / retry screens.
 
 ## 3. Architecture
 ```
 src/
-  config/            every tunable, as plain data (JSON-like ESM)
-    enemies.mjs  defenders.mjs  waves.mjs  sheets.mjs  abilities.mjs  economy.mjs  sim.mjs  quality.mjs  ui.mjs
-  game/              pure, deterministic, no DOM, no three.js (runs headless in node)
-    rng.mjs  field.mjs (channel flow field sampling)  world.mjs (step(dt) on fixed 1/60 ticks)
-    enemies.mjs  defenders.mjs  waves.mjs  abilities.mjs  economy.mjs  progress.mjs
-    events.mjs (impact, kill, split, leak, wave_clear: what the renderer listens to)
-  ink/               the renderer: self-contained, shaped to move into 3D_engine later (see 5)
-    index.mjs  caps.mjs  budgets.mjs  sim_gpu.mjs  sim_cpu_fallback.mjs  paper.mjs  drops.mjs  shaders/*.glsl.mjs  memory.mjs
-  view/              the three.js scene: camera, lotus, plots, defenders, enemy outlines, HUD hookup
-  ui/                DOM: HUD, build/upgrade/sell sheet, settings, overlays (block_drop chrome)
+  config/   every tunable, as plain data: drops.mjs (types, splash pattern params, scale) cleaners.mjs waves.mjs sheet.mjs (creases, size)
+            abilities.mjs economy.mjs rules.mjs (lose_below, stars) ink.mjs (creep, dry, coverage grid) quality.mjs ui.mjs
+  game/     pure and deterministic: no DOM, no three.js, runs headless in node
+    rng.mjs
+    splash.mjs   seeded splash generator → a list of balls {x,y,r}; ported from docs/look/splash_proof.html
+    coverage.mjs the CPU ink grid: stamps balls, creep, dry, clean, clean %
+    world.mjs    fixed 1/60 ticks: drops, impacts, momentum vs hold, cleaners, abilities, waves, economy
+    progress.mjs
+    events.mjs   impact(balls), clean(x,y,r,amount), creep, dry, wave_clear, end: what the renderer listens to
+  ink/      the renderer: self-contained, shaped to move into 3D_engine later (see section 5)
+  view/     three.js scene, cleaner sprites, the flower gauge, telegraph rings
+  ui/       DOM HUD, pickers, settings, overlays
   page.html  style.css
-vendor/three/        three 0.160.0 (module build, its LICENSE), inlined by build.mjs, never fetched at runtime
-scripts/build.mjs    inline everything into dist/page.html; fail on any http(s) URL in src/script/link/@import/font
-tests/               node --test
+vendor/three/  three 0.160.0 (module build + LICENSE); build.mjs inlines it; never fetched at runtime
+scripts/build.mjs  inlines everything into dist/page.html; fails on any http(s) script, link, font or @import
+tests/
 ```
-- **Gameplay drives the visuals, never the reverse.** The world is CPU entities `{id, type, x, y, hp, ...}`. Each tick it emits events. The renderer injects dye where enemies are, clearing (dilution) where they die, splashes on impact and leaks at the lotus. Nothing ever reads a GPU texture back.
-- **Determinism:** seeded RNG (mulberry32), fixed timestep, no `Math.random`, no wall clock in `game/`. x2 speed = 2 ticks per frame.
-- **Paths = channels:** each sheet authors a flow field as a few bezier channels with width and speed, all flowing to the lotus, plus a weak global drift. `field.mjs` samples it (CPU) and bakes the same field into a texture for the sim. Enemies follow it on CPU, and the dye follows the same field on GPU, so they agree.
-- **Defender targeting:** first / strongest / closest, toggled per defender in the upgrade sheet.
-- **Ink has mass and momentum (J, 2026-12-13: "big dramatic drops and splashes that slowly get cleared up and blotted back to clear unless their inertia overwhelms the cleaners").** All of this lives on CPU and in config:
-  - **Ink entity:** each one has a `volume` (its hp: more ink = more to soak up) and a velocity along the creases. `momentum = volume × speed`.
-  - **Defenders:** each has an `absorb_rate` (volume per second) and a `hold` (the momentum it can stop).
-    - Ink below `hold`: the defender pins it in place and blots it down steadily.
-    - Ink above `hold`: it **pushes through**. Absorption drops to `absorb_rate × (hold / momentum)^falloff`, and the ink keeps moving.
-    - Several defenders on one blob add their `hold`, so stacking cleaners stops a big one.
-  - `salt` cuts speed and so momentum; `dry_spell` sets speed to 0, so everything can be pinned.
-  - Big types (`blot`, `wash`) are mostly momentum. `drip` is light but fast.
-  - **Splash residue:** every impact leaves residue (the rays and droplets) beyond the entity. Residue doesn't move or cost petals, but it feeds sheet clouding until a defender in range slowly blots it back to clear (`residue.blot_rate`, a small clarity trickle). The sheet visibly returns to clean parchment.
-  - Upgrades raise `absorb_rate`, `hold` and range separately, so the build choice is "stop big ink" vs "clean fast".
+- **One generator, two resolutions.** `splash.mjs` turns a seed and a drop type into a list of balls. The CPU coverage grid and the GPU ink field both stamp that **same list** with the same metaball maths, so what you see and what's scored agree. Ink that creeps or gets cleaned is driven on both sides by the same events.
+- **The CPU coverage grid is authoritative:** `ink.grid`, default 96×208 cells for portrait, ink volume per cell. Clean % = cells under `ink.clean_eps` ÷ all cells. The GPU never gets read back.
+- **Deterministic:** seeded mulberry32, fixed timestep, no `Math.random`, no wall clock in `game/`. x2 runs 2 ticks per frame.
 
-## 4. Ink on paper: the rendering approach (look 2: glossy pooled ink)
-The water heightfield ripple sim is dropped. In its place, a 2D fluid sim drives an ink-thickness field that is rendered as a glossy liquid surface on lit parchment.
-- **Paper:** procedural, no image files. Baked once into a small height/normal/albedo texture (512² desktop, 256² phone):
-  - seeded fBm grain;
-  - authored fold creases (soft valleys) plus a few hairline cracks;
-  - age blotches, and a warm vignette toward the deckled edges.
-  - Each sheet's channels lie along its creases, so ink visibly runs in the folds.
-- **Ink sim (GPU, 2D, on a grid over the sheet):** stable fluids (advect, diffuse, pressure-project, Jacobi iterations from config). Velocity = baked channel/crease field + local splats (impacts, splits, blotter/pipette pulls, bloom outward push).
-  - Fields: `velocity` (RG), `pressure` (R), `divergence` (R), `ink` (R: liquid ink thickness), `trail` (R: the thin dried trace that stays in the paper).
-  - Each step, a little `ink` leaves `trail` behind where it moves (`sim.trail_rate`), and thin ink slowly dries away (`sim.dry_rate`).
-  - Surface tension: a cheap sharpen term keeps pool edges crisp rather than letting diffusion blur them.
-  - Clearing = a negative splat on `ink` **and** `trail` in the kill radius, faded over about 0.6 s, so killed ink is visibly gone within about 1 s.
-- **Big, dramatic drops and splashes:**
-  - Drops fall from high in the tilted view, grow as they approach and stretch slightly on the way down, and cast a shadow ring that tightens to the landing point.
-  - On impact: a fast crown splash (pool flash-expands over ~120 ms, then settles), 8–18 long tapered rays, 20–50 satellite droplets thrown up to ~4× the pool radius, a brief local velocity burst in the sim, and a small camera shake (off with reduce motion).
-  - The pattern is seeded from the gameplay drop id, so it's deterministic. Scale, ray and droplet counts per enemy type are in config. `blot` and `wash` drops are the biggest.
-  - Blotting back to clear: a pinned blob shrinks as its `volume` drops, with a soak-in darkening at its edge where the blotter pulls. Residue fades in patches toward the nearest cleaner, not as a uniform fade.
-- **Look (the shader):**
-  - Thickness passes through a smoothstep with a narrow edge, so edges stay crisp.
-  - Normals come from the thickness gradient.
-  - The ink body is near-black (#0b0b0d) with a sharp specular highlight from the key light, plus a soft studio-strip reflection (procedural, no env map file), so pools and droplets read as wet and glossy.
-  - A thin darker bleed ring lies just outside the edge, from `trail`.
-  - Parchment is lit by the same key light (creases visible), with a soft contact shadow under thick ink.
-  - Falling drops are small glossy 3D spheres with a shadow ring.
-  - Sheet clouding is a capped global tint (`clouding.max`) that dulls the parchment, never darkens it.
-- **Enemy readability:** a crisp vector outline per enemy (an instanced line/sdf quad: shape and motion carry the type) sits over the soft dye, so the sim can stay soft and nothing depends on reading it.
-- **Caps and fallbacks (`ink/caps.mjs`):**
-  1. WebGL2 and a renderable half-float (`EXT_color_buffer_half_float` or `EXT_color_buffer_float`): the full GPU sim.
-  2. WebGL2 without float render targets: the same sim on RGBA8, with velocity offset-encoded into 0..1 (lower precision, same look at a lower tier).
-  3. No WebGL2: the CPU fallback. Dye as soft sprite puffs advected along the same field on CPU, stain accumulated into a small canvas texture. Same gameplay.
-  - The probe actually renders to and reads one test texel at startup. That's a renderer self-check, not gameplay. If a tier fails the probe, it drops a tier, and the probe result is logged. (verify on J's phone)
-- **Quality tiers (`config/quality.mjs`, engine-style BUDGETS):**
+## 4. Rendering (proven by the 2026-12-13 stills; port their maths to a shader)
+`docs/look/splash_proof.html` is the reference. It shades every pixel on the CPU for a still image. The game runs the same steps in fragment shaders:
+- **Ink field (GPU):** one R16F texture holding ink thickness (RGBA8-packed if half float can't be rendered to).
+  - **Stamp:** add each ball's metaball term `(1-(d/1.6r)²)²`.
+  - **Creep:** a cheap, thresholded diffusion step plus a small advection along a baked fold-crease field. **No pressure solve**: currents aren't needed now, so drop stable fluids and keep the phone budget.
+  - **Clean:** a negative stamp, faded over about 0.6 s, so cleaned ink visibly goes within about 1 s. Dry: a second channel marks set stains.
+- **Shading (one full-screen pass):**
+  - The mask is `smoothstep` across threshold 0.37 with a narrow edge, so edges stay crisp.
+  - Height is `13·sqrt((F−thr)/0.9)`; its normal comes from the blurred height gradient.
+  - The ink body is near-black and gets a sharp Blinn-Phong highlight (exponent about 220), a soft studio-strip reflection and Fresnel.
+  - The paper under the ink gets a contact shadow (blurred mask, offset away from the light) and a thin bleed halo soaked into the fibres.
+- **Parchment:** procedural with no image files, baked once into a small texture (512² desktop, 256² phone):
+  - fBm grain, age blotches and a darker, warmer vignette at the edges;
+  - two fold creases plus hairline cracks;
+  - lit by the same raking key light from the top left.
+- **Falling drops:** glossy spheres that stretch as they fall, plus a shadow ring that tightens to the landing point. On impact the splash grows from the pool outward over about 150 ms; rays shoot out and droplets land last. A tiny screen shake plays unless reduce motion is on.
+- **Caps and fallbacks** (`ink/caps.mjs`; the probe renders to one test texel at startup, which is a renderer self-check, not gameplay):
+  1. WebGL2 with a renderable half float: full path.
+  2. WebGL2 without one: RGBA8-packed thickness, same look.
+  3. No WebGL2: a 2D canvas path. Ink is drawn from the CPU coverage grid upscaled, plus each splash's balls as glossy sprites; same gameplay.
+- **Quality tiers (`config/quality.mjs`, in engine-style BUDGETS form):**
 
-  | tier | sim grid (portrait) | jacobi | paper tex | dpr cap | fx |
-  | --- | --- | --- | --- | --- | --- |
-  | `low` | 96×192 | 12 | 256² | 1.0 | off |
-  | `medium` | 144×288 | 18 | 256² | 1.5 | on |
-  | `high` | 224×448 | 24 | 512² | 2.0 | on |
+  | tier | ink field | paper tex | dpr cap | fx (strip reflection, halo blur) |
+  | --- | --- | --- | --- | --- |
+  | `low` | 270×585 | 256² | 1.0 | off |
+  | `medium` | 390×845 | 256² | 1.5 | on |
+  | `high` | 585×1266 | 512² | 2.0 | on |
 
-  The `fx` column switches the reflection strip and the salt sparkle; specular highlights stay on in every tier, because the gloss is the look.
+  - The start tier comes from 3D_engine `budget.js` `isPhone()`: phone → medium, desktop → high.
+  - Auto-drop when frame time stays above 1000/45 ms for 2 s; auto-raise once after 10 s below 1000/58 ms. Settings can override with auto / low / medium / high.
+- **GPU memory:** `ink/memory.mjs` sums each render target (w × h × bytes × ping-pong) plus the paper texture. It logs `{tier, mb}` at startup and on every tier change, and shows it in `?debug=1`. Estimate for high: about 4 targets × 585×1266 × 8 B ≈ 24 MB. The canvas back buffer at dpr 2 matters more, so it's capped per tier.
+- **From 3D_engine:** copy only `src/budget.js` into `src/ink/vendor_engine/`, with a header naming source commit `bebef2b`. three stays pinned at 0.160.0.
 
-  - The start tier comes from 3D_engine `budget.js` `isPhone()` (phone → medium, desktop → high).
-  - Auto-drop if the rolling frame time stays over 1000/45 ms for 2 s (floor target 30 fps). Auto-raise only once after 10 s under 1000/58 ms.
-  - Settings override: auto / low / medium / high.
-- **GPU memory:** `ink/memory.mjs` sums every render target (w × h × bytes per texel × ping-pong count) plus the paper texture, logs `{tier, mb}` to the console at startup and on every tier change, and shows it in `?debug=1`. Rough estimate for `high` at half float: about 6 render targets × 224×448 × 8 B ≈ 5 MB. Tiny next to iOS limits; the canvas back buffer at dpr 2 is the larger cost, so it's capped per tier.
-- **From 3D_engine:** copy only `src/budget.js` (`isPhone`, `BUDGETS` shape, `releaseScene`) into `src/ink/vendor_engine/` with a header naming the source commit (`bebef2b`). No faces, furniture or towns. three is pinned at **0.160.0** to match.
+## 5. Port shape (move into 3D_engine later; never without asking J)
+- Follow look_deeper's pattern: its own folder, and a header saying "kept separate so it can move into 3D_engine as-is".
+- `src/ink/` imports only `three` and its own files.
+- Interface: `createInkLayer(renderer, { width, height, creaseField, tier, config }) → { stamp(balls), clean(x,y,r,amount), setTier(t), step(dt), mesh, memoryMB(), dispose() }`.
+- Plain ESM `.mjs` with JSDoc. Settings live in an `INK` object; budgets in `INK_BUDGETS { phone, desktop }`.
 
-## 5. Port shape (move into 3D_engine later; don't move it without asking J)
-- Follow the look_deeper pattern: the module lives in its own folder, its header comment says "Kept separate so it can move into 3D_engine as-is", and it has no game imports.
-- `src/ink/` imports only `three` and its own files. The game talks to it through one surface: `createInkLayer(renderer, { width, height, field, tier, config }) → { splat(x,y,r,amount), clear(x,y,r), setField(tex), setTier(t), step(dt), mesh, memoryMB(), dispose() }`.
-- Plain ESM `.mjs` with JSDoc, like 3D_engine. `INK` config object plus `INK_BUDGETS { phone, desktop }`, like `BUDGETS`.
+## 6. Config is data
+Every number lives in `src/config/*.mjs`:
+- drop types and their splash-pattern params (ray count and length, droplet count, pool size, scale);
+- per-wave multipliers and the wave lists (time, type, count, spacing, landing area);
+- cleaner stats per tier (radius, absorb_rate, hold, cost);
+- refund %, min_gap, ability numbers, `lose_below`, star thresholds;
+- creep, dry and coverage grid settings, stain toggles, quality tiers.
 
-## 6. Look and feel (block_drop)
-- Reuse block_drop's tokens: system font stack (`ui-sans-serif, system-ui, -apple-system, …`), `--bg/--panel/--ink/--muted/--line`, 14 px radius, 17 px/600 title, 11 px uppercase muted labels, a tabular-number stats row, a gear for settings, a blurred overlay card for win/loss, and the settings sheet with segmented rows and sliders.
-- Black-and-white restraint: the only colour is the paper's warm parchment tone. HUD: petals, clarity, wave n/10, then x1/x2, pause and gear. A bottom sheet appears on a plot tap to build, upgrade (shows the tier and its stats) or sell (refund % in config). Abilities are two round buttons with cooldown sweeps.
-- No external fonts of any kind. No runtime network calls, no CDN.
+Names are lowercase_with_underscores.
 
-## 7. Config is data
-Every number lives in `src/config/*.mjs`: enemy stats per type plus per-wave multipliers, defender stats per tier, costs and refund %, wave lists (time, type, count, spacing, channel), sheet layout (plots, channels, lotus position), ability radius/duration/cooldown, star thresholds, stain toggles, clouding cap, sim params, quality tiers. Names are lowercase_with_underscores. Tests import the config, so retuning never breaks a test that doesn't assert balance.
+## 7. Tests (node --test; CI runs `npm test`)
+- `headless_wave.test.mjs`: seed 1234, sheet 1, a fixed script of cleaner placements, wave 1 played to the end. Assert the exact clean %, clarity, catches, splash-throughs and final tick: twice in one run, and against a stored expectation.
+- Splash generator: same seed → identical balls; scaled splashes keep the same pattern (positions scale exactly); one splash's coverage at the default scale stays within 2–6%; 10 splashes with no cleaners leave the sheet below 100% inked (it never fully blots).
+- Momentum: momentum ≤ hold → caught; above hold → splashes through at the reduced rate; overlapping holds add; `still` stops creep and dry; `lift` clears stains.
+- Rules: clean % below `lose_below` → `lost`; all waves done → `won` with the right stars; place, upgrade and sell costs; min_gap and no placing on wet ink; each stain toggle does its job only when on.
+- Telegraph: every impact lands at its ring's centre, `drops.telegraph_s` ahead (±1 tick).
+- `memory.mjs`: the MB per tier matches the formula.
+- Build: `dist/page.html` has no external URLs (the sprint site check also runs in CI).
+- Browser smoke (local, before the PR; Chromium at 390×844): loads to a playable sheet with zero console errors; one placement and one wave work. Repeat with WebGL2 disabled. Take a grayscale screenshot of all 5 drop types and attach it to the PR.
 
-## 8. Tests (node --test; CI already runs `npm test`)
-- `headless_wave.test.mjs`: seed 1234, sheet 1, auto-place a fixed defender script, run wave 1 to the end, assert an exact outcome (petals, clarity, kills, leak count, final tick), twice in one run and against a stored expectation.
-- Rules: damage and kills pay clarity; upgrade/sell costs; a leak costs a petal; 0 petals → `lost`; all waves → `won` with the right stars; splatter splits into 3; each stain toggle does its effect and does nothing when off; `dry_spell` stops movement; `bloom` clears in radius; the clouding cap holds.
-- Momentum: ink below a defender's `hold` is pinned and loses volume at `absorb_rate`; ink above it keeps moving and loses less (the formula); stacked holds add; `dry_spell` pins everything; residue is blotted only in range and feeds clouding until cleared.
-- Ripple ring: each drop's landing point equals its telegraphed point, and the telegraph leads impact by `drops.telegraph_s` (±1 tick).
-- Field: every channel ends at the lotus; sampling is deterministic.
-- `memory.mjs`: MB per tier matches the formula.
-- Build: `dist/page.html` has no http(s) script/link/font/@import (the sprint site check also runs in CI).
-- Browser smoke (local, before PR; Chromium at 390×844): it loads to a playable sheet 1 with zero console errors, at least one placement and one wave work, and a screenshot is taken. Then the same with WebGL2 disabled (fallback). A grayscale screenshot of all 5 enemies is checked by eye and attached to the PR.
-
-## 9. Done (from the brief, adapted)
-1. A fresh load at 390×844 reaches a playable sheet 1 with zero console errors, in Chromium here and **on J's iPhone** (artifact UAT).
-2. Drops land where the shadow ring showed, splash as glossy pools with rays and droplets (look 2), and run along the creases to the lotus.
-3. Killed ink visibly clears within about 1 s.
-4. A leak costs a petal; 0 → loss screen; all 10 waves → win screen with stars.
-5. All 5 enemy types are distinguishable in a grayscale screenshot.
+## 8. Done
+1. A fresh load at 390×844 reaches a playable sheet with zero console errors, here and on J's iPhone (artifact UAT).
+2. Drops land where their ring showed, as big sprawling splashes in the approved look, and 5–10 can be on the sheet without blotting it out.
+3. Cleaned ink visibly clears within about 1 s; ink with momentum over a cleaner's hold visibly pushes through.
+4. Clean % and the flower track the CPU grid. Below `lose_below` → loss screen; all waves → win with stars.
+5. All 5 drop types can be told apart in grayscale.
 6. Frame time and GPU MB per tier are logged, and the tier drops automatically under load.
-7. The headless fixed-seed wave test passes and is identical across runs.
-8. Shipped via ship-pr and the sprint_template path, the day landed (`check_day.py` OK) before midnight ET Dec 14.
+7. The headless fixed-seed wave test passes and gives the same result every run.
+8. Shipped via ship-pr on the sprint_template path, and the day landed (`check_day.py` OK) before midnight ET Dec 14.
 
-## 10. Depth (rubric run warn-only; nothing below is built in v1 without J's OK)
-Scored with app_builder's `depth.config.json` (9 pillars, 0–3; hypercasual if progression, ownership or runway is 0; ship bar 14).
-
-| pillar | v1 | months-long plan (proposal) |
+## 9. Depth (scored with app_builder's rubric, warn-only; none of the "later" column is in v1 without J's OK)
+| pillar | v1 | later |
 | --- | --- | --- |
-| mastery | 2 | placement and channel reading, ability timing; later: per-sheet par scores |
-| open_loop | 1 | stars to beat; later: the next sheet's teaser on the win screen |
-| progression | 1 | 1 sheet, stars saved; later: 8–12 sheets in 3 paper types (rice, cold-press, card) that change the spread |
-| ownership | 0 | later: a **finished-sheet gallery**. Each win saves the sheet's final stain pattern as the player's own ink painting |
-| consequence | 2 | build order, stains blocking plots; later: permanent stains carry between waves |
-| runway | 1 | 10 hand-made waves; later: a seeded endless mode plus a wave generator |
-| habit | 0 | later: a daily seeded sheet, same for everyone (offline, from the date) |
-| stories | 1 | near-misses at the lotus; later: a replay of the last wave from the seed |
-| social | 0 | later: share the gallery painting or the daily seed |
-| **total** | **8** | **v1 warns: hypercasual (ownership 0).** The gallery is the cheapest fix and the best fit: proposed for v1.1. |
+| mastery | 2 | reading splash patterns, cleaner placement, ability timing; later: per-sheet par clean % |
+| open_loop | 1 | stars to beat; later: the next sheet's teaser |
+| progression | 1 | 1 sheet; later: 8–12 sheets on different papers (rice, cold-press, card) that change creep and dry |
+| ownership | 1 | **the end-of-round sheet is a unique ink painting**; v1 shows it on the win screen; later: a gallery that saves each one |
+| consequence | 2 | where you place, and stains setting while you were busy elsewhere |
+| runway | 1 | 10 hand-made waves; later: an endless seeded mode and a wave generator |
+| habit | 0 | later: a daily seeded sheet, the same for everyone |
+| stories | 1 | near-loss saves; later: replay a round from its seed |
+| social | 0 | later: share your painting or the daily seed |
+| **total** | **9** | below the ship bar of 14; the gallery is the cheapest real gain |
 
-## 11. Open items for J
-- OK the paper re-theme names: origami lotus, wax plots, blotter / pipette / salt, `dry_spell`.
-- Tags: defaulted to `[3d, mobile]`.
+## 10. Open items for J
+- OK: cleaners blotter / pipette / salt; abilities `still` and `lift`; ink drying into stains; lose at 40%, stars at 60 / 75 / 90.
+- Tags defaulted to `[3d, mobile]`.
 - Repo settings checklist (links posted in chat).
