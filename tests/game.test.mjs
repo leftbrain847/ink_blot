@@ -117,3 +117,12 @@ test('gpu memory per tier matches its formula', () => {
   assert.equal(m.ink, Math.round(780 * 1688 * 4 / 1048576 * 100) / 100);
   assert.equal(m.back, Math.round(780 * 1688 * 8 / 1048576 * 100) / 100);
 });
+
+test('clean counter matches a full recount with fractional fade steps', () => {
+  const c = createCoverage(780, 1688);
+  for (const [x, y, r] of makeSplash(rng(7), DROPS.types.blot, 390, 800, 90, 0)) c.stamp(x, y, r);
+  for (let i = 0; i < 2000; i++) c.cleanDisc(390, 800, 400, () => 0.9 / 60, 0);
+  let n = 0;
+  for (let y = 0; y < 1688; y++) for (let x = 0; x < 780; x++) if (c.inkedAt(x, y)) n++;
+  assert.equal(c.inkedCells, n);
+});

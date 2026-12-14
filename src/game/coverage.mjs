@@ -61,7 +61,7 @@ export function createCoverage(w = SHEET.w, h = SHEET.h) {
           const nd = Math.max(floor, d - rem), was = d > CLEAN_D;
           rem = d - nd; if (rem <= 0) continue;
           D[k] = nd; bytes[k * 4 + 2] = nd; total += (rem / 255) * F[k];
-          if (nd <= CLEAN_D && was) inked--;
+          if (D[k] <= CLEAN_D && was) inked--;
         }
       }
       if (total > 0) dirty = true;

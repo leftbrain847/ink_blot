@@ -14,7 +14,7 @@ npm test             # node --test: a fixed-seed headless wave, splash, fading, 
 ```
 
 ## Deployed
-- Day snapshot: `snapshots/2026-12-14 - Ink Blot.html` (frozen; never edited)
+- Day snapshot: `snapshots/2026-12-13 - Ink Blot.html` (frozen; never edited)
 - Living version: `live/Ink Blot.html` (updated by every later change: `node scripts/snapshot.mjs dist/page.html --live --public`)
 
 ## Layout
