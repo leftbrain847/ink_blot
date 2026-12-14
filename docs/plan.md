@@ -84,7 +84,7 @@ src/
     progress.mjs
     events.mjs   impact(balls), clean(x,y,r,amount), creep, dry, wave_clear, end: what the renderer listens to
   ink/      the renderer: self-contained, shaped to move into 3D_engine later (see section 5)
-  view/     three.js scene: 3D felt blotters (pencil life circles), paper flower gauge, drop telegraphs, the flower gauge, telegraph rings
+  view/     three.js scene: stone-disc blotters (pencil life circles), paper flower gauge, drop telegraph rings
   ui/       DOM HUD, pickers, settings, overlays
   page.html  style.css
 vendor/three/  three 0.160.0 (module build + LICENSE); build.mjs inlines it; never fetched at runtime
