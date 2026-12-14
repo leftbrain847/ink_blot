@@ -1,0 +1,13 @@
+{
+  "name": "ink_blot",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Ink Blot: keep a sheet of parchment clean as huge ink splashes land.",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test"
+  },
+  "dependencies": { "three": "0.160.0" },
+  "devDependencies": { "esbuild": "0.25.0" }
+}
