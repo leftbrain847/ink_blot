@@ -60,6 +60,16 @@ tests/               node --test
 - **Determinism:** seeded RNG (mulberry32), fixed timestep, no `Math.random`, no wall clock in `game/`. x2 speed = 2 ticks per frame.
 - **Paths = channels:** each sheet authors a flow field as a few bezier channels with width and speed, all flowing to the lotus, plus a weak global drift. `field.mjs` samples it (CPU) and bakes the same field into a texture for the sim. Enemies follow it on CPU, and the dye follows the same field on GPU, so they agree.
 - **Defender targeting:** first / strongest / closest, toggled per defender in the upgrade sheet.
+- **Ink has mass and momentum (J, 2026-12-13: "big dramatic drops and splashes that slowly get cleared up and blotted back to clear unless their inertia overwhelms the cleaners").** All of this lives on CPU and in config:
+  - **Ink entity:** each one has a `volume` (its hp: more ink = more to soak up) and a velocity along the creases. `momentum = volume × speed`.
+  - **Defenders:** each has an `absorb_rate` (volume per second) and a `hold` (the momentum it can stop).
+    - Ink below `hold`: the defender pins it in place and blots it down steadily.
+    - Ink above `hold`: it **pushes through**. Absorption drops to `absorb_rate × (hold / momentum)^falloff`, and the ink keeps moving.
+    - Several defenders on one blob add their `hold`, so stacking cleaners stops a big one.
+  - `salt` cuts speed and so momentum; `dry_spell` sets speed to 0, so everything can be pinned.
+  - Big types (`blot`, `wash`) are mostly momentum. `drip` is light but fast.
+  - **Splash residue:** every impact leaves residue (the rays and droplets) beyond the entity. Residue doesn't move or cost petals, but it feeds sheet clouding until a defender in range slowly blots it back to clear (`residue.blot_rate`, a small clarity trickle). The sheet visibly returns to clean parchment.
+  - Upgrades raise `absorb_rate`, `hold` and range separately, so the build choice is "stop big ink" vs "clean fast".
 
 ## 4. Ink on paper: the rendering approach (look 2: glossy pooled ink)
 The water heightfield ripple sim is dropped. In its place, a 2D fluid sim drives an ink-thickness field that is rendered as a glossy liquid surface on lit parchment.
@@ -73,7 +83,11 @@ The water heightfield ripple sim is dropped. In its place, a 2D fluid sim drives
   - Each step, a little `ink` leaves `trail` behind where it moves (`sim.trail_rate`), and thin ink slowly dries away (`sim.dry_rate`).
   - Surface tension: a cheap sharpen term keeps pool edges crisp rather than letting diffusion blur them.
   - Clearing = a negative splat on `ink` **and** `trail` in the kill radius, faded over about 0.6 s, so killed ink is visibly gone within about 1 s.
-- **Splash shapes:** each impact splats a seeded pattern (seed from the gameplay drop id, so it's deterministic): a core pool, 6–14 tapered rays, and 10–30 satellite droplets at falling-off distances. The counts and lengths for each enemy type are in config.
+- **Big, dramatic drops and splashes:**
+  - Drops fall from high in the tilted view, grow as they approach and stretch slightly on the way down, and cast a shadow ring that tightens to the landing point.
+  - On impact: a fast crown splash (pool flash-expands over ~120 ms, then settles), 8–18 long tapered rays, 20–50 satellite droplets thrown up to ~4× the pool radius, a brief local velocity burst in the sim, and a small camera shake (off with reduce motion).
+  - The pattern is seeded from the gameplay drop id, so it's deterministic. Scale, ray and droplet counts per enemy type are in config. `blot` and `wash` drops are the biggest.
+  - Blotting back to clear: a pinned blob shrinks as its `volume` drops, with a soak-in darkening at its edge where the blotter pulls. Residue fades in patches toward the nearest cleaner, not as a uniform fade.
 - **Look (the shader):**
   - Thickness passes through a smoothstep with a narrow edge, so edges stay crisp.
   - Normals come from the thickness gradient.
@@ -120,6 +134,7 @@ Every number lives in `src/config/*.mjs`: enemy stats per type plus per-wave mul
 ## 8. Tests (node --test; CI already runs `npm test`)
 - `headless_wave.test.mjs`: seed 1234, sheet 1, auto-place a fixed defender script, run wave 1 to the end, assert an exact outcome (petals, clarity, kills, leak count, final tick), twice in one run and against a stored expectation.
 - Rules: damage and kills pay clarity; upgrade/sell costs; a leak costs a petal; 0 petals → `lost`; all waves → `won` with the right stars; splatter splits into 3; each stain toggle does its effect and does nothing when off; `dry_spell` stops movement; `bloom` clears in radius; the clouding cap holds.
+- Momentum: ink below a defender's `hold` is pinned and loses volume at `absorb_rate`; ink above it keeps moving and loses less (the formula); stacked holds add; `dry_spell` pins everything; residue is blotted only in range and feeds clouding until cleared.
 - Ripple ring: each drop's landing point equals its telegraphed point, and the telegraph leads impact by `drops.telegraph_s` (±1 tick).
 - Field: every channel ends at the lotus; sampling is deterministic.
 - `memory.mjs`: MB per tier matches the formula.
