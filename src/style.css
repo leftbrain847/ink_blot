@@ -10,7 +10,7 @@ button:active{transform:scale(.97)}
 .btns{margin-left:auto;display:flex;gap:6px}.btns button{font-size:13px;padding:6px 11px;min-width:38px}
 .bar{position:absolute;left:0;right:0;bottom:0;padding:0 12px max(12px,env(safe-area-inset-bottom));display:flex;align-items:flex-end;justify-content:space-between;gap:8px;pointer-events:none}
 .bar>*{pointer-events:auto}
-.gauge{width:78px;display:flex;flex-direction:column;align-items:flex-start;padding-left:52px;line-height:1.05}.gauge b{font-size:17px;font-variant-numeric:tabular-nums}.gauge i{font-style:normal;font-size:10px;color:#6f6a60;text-transform:uppercase;letter-spacing:.06em}
+.gauge.spacer{visibility:hidden}.gauge{width:78px;display:flex;flex-direction:column;align-items:flex-start;padding-left:52px;line-height:1.05}.gauge b{font-size:17px;font-variant-numeric:tabular-nums}.gauge i{font-style:normal;font-size:10px;color:#6f6a60;text-transform:uppercase;letter-spacing:.06em}
 .tray{display:flex;gap:14px;align-items:flex-end}
 .pick{display:flex;flex-direction:column;align-items:center;gap:5px}
 .disc{border:0;border-radius:50%;padding:0;transition:transform .15s,opacity .2s,box-shadow .15s;background:radial-gradient(circle at 36% 30%,#cdc9bf 0,#a29e94 55%,#7e7a71 100%);box-shadow:0 5px 10px rgba(40,30,20,.35),inset 0 -3px 5px rgba(0,0,0,.18),inset 0 2px 3px rgba(255,255,255,.35)}

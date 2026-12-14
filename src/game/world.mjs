@@ -2,7 +2,7 @@
 import { rng } from './rng.mjs';
 import { makeSplash } from './splash.mjs';
 import { createCoverage } from './coverage.mjs';
-import { SHEET, INK, RULES, ECONOMY, ABILITIES, STAIN } from '../config/rules.mjs';
+import { SHEET, INK, RULES, ECONOMY, STAIN } from '../config/rules.mjs';
 import { BLOTTERS } from '../config/blotters.mjs';
 import { DROPS } from '../config/drops.mjs';
 import { WAVES } from '../config/waves.mjs';
@@ -18,7 +18,7 @@ export function createWorld(opts = {}) {
   const w = {
     seed, cov, tick: 0, wetClock: 0, status: 'playing', stars: 0,
     xp: RULES.start_xp, wave: 0, drops: [], blotters: [], marks: [], events: [], nextId: 1,
-    tiers: { wide: 0, quick: 0 }, cooldown: { wide: 0, quick: 0, still: 0, lift: 0 }, still: 0,
+    tiers: { wide: 0, quick: 0 }, cooldown: { wide: 0, quick: 0 },
     stats: { catches: 0, soaked: 0, impacts: 0, placed: 0 },
     clean: () => cov.cleanFraction,
   };
@@ -68,15 +68,6 @@ export function createWorld(opts = {}) {
     w.xp -= c; w.tiers[kind]++; ev('upgrade', { kind, tier: w.tiers[kind] });
     return 'ok';
   };
-  w.useAbility = (name, x, y) => {
-    if (w.status !== 'playing' || w.cooldown[name] > 0) return 'cooldown';
-    if (name === 'still') { w.still = ticks(ABILITIES.still.duration_s); w.cooldown.still = ticks(ABILITIES.still.cooldown_s); ev('still', {}); return 'ok'; }
-    if (name === 'lift') {
-      cov.clearDisc(x, y, ABILITIES.lift.radius); w.cooldown.lift = ticks(ABILITIES.lift.cooldown_s); ev('lift', { x, y, r: ABILITIES.lift.radius }); return 'ok';
-    }
-    return 'unknown';
-  };
-
   // impacts stamp over several ticks so the splash grows out (pool first, droplets last)
   const stampJobs = [];
   const impact = (d) => {
@@ -93,9 +84,8 @@ export function createWorld(opts = {}) {
   w.step = () => {
     if (w.status !== 'playing') return;
     w.tick++;
-    if (w.still > 0) w.still--; else w.wetClock++;
-    cov.setWetClock(w.wetClock);
-    if (INK.soak.enabled && w.still === 0 && w.tick % INK.soak.every_ticks === 0) cov.soakStep(soakInc());
+    w.wetClock++;
+    if (INK.soak.enabled && w.tick % INK.soak.every_ticks === 0) cov.soakStep(soakInc());
     for (const k of Object.keys(w.cooldown)) if (w.cooldown[k] > 0) w.cooldown[k]--;
     // spawn and land drops
     while (cursor < schedule.length && schedule[cursor].tick - ticks(RULES.telegraph_s) <= w.tick) {
@@ -130,7 +120,7 @@ export function createWorld(opts = {}) {
       if (b.life <= 0) { ev('lift_off', { id: b.id, x: b.x, y: b.y, kind: b.kind }); w.blotters.splice(i, 1); }
     }
     // marks go once the ink under their centre is cleaned
-    if (w.tick % 30 === 0) w.marks = w.marks.filter((m) => w.tick - m.born < 60 || cov.valueAt(m.x, m.y) > INK.threshold || cov.valueAt(m.x + m.r * 0.9, m.y) > INK.threshold);
+    if (w.tick % 30 === 0) w.marks = w.marks.filter((m) => w.tick - m.born < 60 || cov.inkedAt(m.x, m.y) || cov.inkedAt(m.x + m.r * 0.9, m.y));
     // wave counter
     let wv = 0; while (wv < waveEnds.length && schedule.length && w.tick > schedule.find((s) => s.wave === wv + 1).tick - ticks(RULES.telegraph_s)) wv++;
     if (wv !== w.wave) { w.wave = wv; ev('wave', { wave: wv }); }

@@ -22,7 +22,7 @@ export function createFallbackLayer(canvas, { sheetW, sheetH, bytes }) {
     resize(w, h) { setSize(w, h); }, bakePaper, setSoak() {},
     draw(blotters, { inkDirty = true, clouding = 0 } = {}) {
       const d = img.data; const thr = 0.37 * 170;
-      if (inkDirty) for (let y = 0; y < lh; y++) for (let x = 0; x < lw; x++) { const v = bytes[((y * 2) * sheetW + x * 2) * 2], o = (y * lw + x) * 4; const a = v > thr ? 255 : 0; d[o] = 12; d[o + 1] = 12; d[o + 2] = 14; d[o + 3] = a; }
+      if (inkDirty) for (let y = 0; y < lh; y++) for (let x = 0; x < lw; x++) { const k = ((y * 2) * sheetW + x * 2) * 4, v = bytes[k], o = (y * lw + x) * 4; const a = v > thr ? bytes[k + 2] : 0; d[o] = 12; d[o + 1] = 12; d[o + 2] = 14; d[o + 3] = a; }
       octx.putImageData(img, 0, 0);
       const W = canvas.width, H = canvas.height; ctx.drawImage(paper, 0, 0, W, H); ctx.drawImage(off, 0, 0, W, H);
       const k = W / sheetW;

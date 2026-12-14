@@ -30,7 +30,6 @@ export function drawOverlay(ctx, k, world, opts) {
       ctx.restore();
     }
   }
-  if (opts.liftArmed) { ctx.strokeStyle = 'rgba(30,28,26,.4)'; ctx.setLineDash([10, 10]); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(opts.pointer.x, opts.pointer.y, opts.liftR, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
   // paper flower gauge, bottom left: petals droop as the sheet gets dirtier
   const wilt = clamp((world.clean() - RULES.lose_below) / (1 - RULES.lose_below), 0, 1); // 1 = perky
   const fx = 62, fy = 1560;

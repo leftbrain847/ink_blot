@@ -7,7 +7,7 @@ export function createInkLayer(canvas, { sheetW, sheetH, bytes, budgets, tier })
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: true });
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const quad = new THREE.PlaneGeometry(2, 2);
-  const inkTex = new THREE.DataTexture(bytes, sheetW, sheetH, THREE.RGFormat, THREE.UnsignedByteType);
+  const inkTex = new THREE.DataTexture(bytes, sheetW, sheetH, THREE.RGBAFormat, THREE.UnsignedByteType);
   inkTex.magFilter = THREE.LinearFilter; inkTex.minFilter = THREE.LinearFilter; inkTex.generateMipmaps = false; inkTex.unpackAlignment = 1; inkTex.flipY = false; inkTex.needsUpdate = true;
   let paperRT = null, state = { tier, dpr: 1, paperScale: 1 };
   const lines = [new THREE.Vector4(), new THREE.Vector4()];

@@ -45,7 +45,7 @@ void main(){
 
 export const SHEET_FRAG = `precision highp float;
 varying vec2 vUv;
-uniform sampler2D uInk;     // r = ink field, g = soak
+uniform sampler2D uInk;     // r = ink shape field, g = soak, b = pigment density
 uniform sampler2D uPaper;   // baked lit parchment
 uniform vec2 uSheet;
 uniform vec4 uDisc[4];      // x, y, radius, alpha (alpha 0 = unused)
@@ -56,7 +56,9 @@ uniform float uClouding;
 const float THR = 0.37;
 ${NOISE}
 float field(vec2 p){ return texture2D(uInk, vec2(p.x / uSheet.x, p.y / uSheet.y)).r * 1.5; }
-float soakAt(vec2 p){ return texture2D(uInk, vec2(p.x / uSheet.x, p.y / uSheet.y)).g; }
+vec4 inkAt(vec2 p){ return texture2D(uInk, vec2(p.x / uSheet.x, p.y / uSheet.y)); }
+float soakAt(vec2 p){ return inkAt(p).g; }
+float densAt(vec2 p){ return inkAt(p).b; }
 float hgt(float f){ return 13.0 * sqrt(clamp((f - THR) / 0.9, 0.0, 1.0)); }
 float maskOf(float f){ float a = clamp((f - THR + 0.035) / 0.07, 0.0, 1.0); return a * a * (3.0 - 2.0 * a); }
 void main(){
@@ -77,14 +79,15 @@ void main(){
   col *= 1.0 - 0.38 * so * (1.0 - m);
   // a thin bleed halo at fresh edges; soaked ink leaves a grey ghost in the paper
   float halo = smoothstep(0.22, 0.36, f) * (1.0 - m) * 0.45;
-  float ghost = g * smoothstep(0.03, 0.26, f) * (1.0 - m) * 0.55;
-  col *= vec3(1.0 - halo - ghost, 1.0 - 1.05 * (halo + ghost), 1.0 - 1.1 * (halo + ghost));
+  col *= vec3(1.0 - halo, 1.0 - 1.05 * halo, 1.0 - 1.1 * halo);
   if (m > 0.0) {
+    float dens = densAt(p);
     float hR = hgt(field(p + vec2(2.5, 0.0))), hL = hgt(field(p - vec2(2.5, 0.0)));
     float hD = hgt(field(p + vec2(0.0, 2.5))), hU = hgt(field(p - vec2(0.0, 2.5)));
     vec3 N = normalize(vec3(-(hR - hL) / 5.0 * 1.4, -(hD - hU) / 5.0 * 1.4, 1.0));
     float ndh = max(0.0, dot(N, H));
-    float gloss = 1.0 - 0.7 * g;
+    float full = smoothstep(0.55, 0.95, dens);          // 1 = fresh glossy black ink
+    float gloss = (1.0 - 0.7 * g) * full;
     float spec = (pow(ndh, 220.0) * 2.4 + pow(ndh, 28.0) * 0.10) * gloss;
     vec3 R = vec3(2.0 * N.z * N.x, 2.0 * N.z * N.y, 2.0 * N.z * N.z - 1.0);
     float strip = uFx * max(0.0, 1.0 - abs(R.x + R.y * 0.35 + 0.42) / 0.09) * max(0.0, 1.0 - abs(R.y + 0.25) / 0.35) * gloss;
@@ -93,7 +96,12 @@ void main(){
     float inkc = 0.028 + fres * env * gloss + strip * 0.55 * (0.4 + fres) + spec;
     vec3 ink = vec3(inkc, inkc, inkc * 1.03 + 0.004);
     ink = mix(ink, vec3(0.16, 0.14, 0.13) * 0.9, g * 0.35); // soaked ink: browner, flatter
-    col = mix(col, ink, m);
+    // fading: black ink -> warm grey wash -> damp paper (darker, a little sheen) -> bare paper
+    vec3 grey = mix(paper * 0.80, vec3(0.30, 0.29, 0.28), smoothstep(0.25, 0.60, dens));
+    vec3 damp = paper * (1.0 - 0.20 * smoothstep(0.0, 0.20, dens)) + 0.05 * pow(ndh, 30.0) * smoothstep(0.02, 0.4, dens);
+    vec3 faded = mix(damp, grey, smoothstep(0.14, 0.45, dens));
+    vec3 body = mix(faded, ink, full);
+    col = mix(col, body, m);
   }
   // stone discs
   for (int k = 0; k < 4; k++){

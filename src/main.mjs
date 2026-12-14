@@ -1,6 +1,6 @@
 import { createWorld } from './game/world.mjs';
 import { createCoverage } from './game/coverage.mjs';
-import { SHEET, INK, RULES, ABILITIES, STAIN } from './config/rules.mjs';
+import { SHEET, INK, RULES, STAIN } from './config/rules.mjs';
 import { BLOTTERS } from './config/blotters.mjs';
 import { QUALITY } from './config/quality.mjs';
 import { probeCaps } from './ink/caps.mjs';
@@ -26,7 +26,7 @@ if (!caps.webgl2) tier = 'low';
 
 let world = null, cov = null, layer = null, fx2d = null, creases = [];
 const gl = $('gl'), fx = $('fx'), app = $('app'), fxctx = fx.getContext('2d');
-let cssW = 0, cssH = 0, selected = 'wide', liftArmed = false, pointer = { x: 0, y: 0 }, speed = 1, paused = true, started = false, acc = 0;
+let cssW = 0, cssH = 0, selected = 'wide', pointer = { x: 0, y: 0 }, speed = 1, paused = true, started = false, acc = 0;
 
 function randomCreases() { // 0 to max_creases, random placement and angle
   const n = Math.floor(Math.random() * (SHEET.max_creases + 1)), out = [];
@@ -57,12 +57,9 @@ const lbl = (k) => world.upgradeCost(k) === null ? 'max' : `↑ ${world.upgradeC
 function hud() {
   $('wave').textContent = `${Math.max(1, world.wave)}/${world.totalWaves}`; $('xp').textContent = Math.floor(world.xp);
   $('clean').textContent = Math.round(world.clean() * 100) + '%';
-  for (const k of ['wide', 'quick']) { $('b_' + k).classList.toggle('sel', selected === k && !liftArmed); $('b_' + k).classList.toggle('cool', world.cooldown[k] > 0 || world.blotters.length >= BLOTTERS.max_active); $('u_' + k).textContent = lbl(k); $('u_' + k).disabled = world.upgradeCost(k) === null || world.xp < world.upgradeCost(k); }
-  $('a_still').classList.toggle('cool', world.cooldown.still > 0); $('a_lift').classList.toggle('cool', world.cooldown.lift > 0); $('a_lift').classList.toggle('armed', liftArmed);
+  for (const k of ['wide', 'quick']) { $('b_' + k).classList.toggle('sel', selected === k); $('b_' + k).classList.toggle('cool', world.cooldown[k] > 0 || world.blotters.length >= BLOTTERS.max_active); $('u_' + k).textContent = lbl(k); $('u_' + k).disabled = world.upgradeCost(k) === null || world.xp < world.upgradeCost(k); }
 }
-for (const k of ['wide', 'quick']) { $('b_' + k).onclick = () => { selected = k; liftArmed = false; }; $('u_' + k).onclick = () => world.upgrade(k); }
-$('a_still').onclick = () => world.useAbility('still');
-$('a_lift').onclick = () => { if (world.cooldown.lift <= 0) liftArmed = !liftArmed; };
+for (const k of ['wide', 'quick']) { $('b_' + k).onclick = () => { selected = k; }; $('u_' + k).onclick = () => world.upgrade(k); }
 $('speed').onclick = () => { speed = speed === 1 ? 2 : 1; $('speed').textContent = '×' + speed; };
 $('pause').onclick = () => { paused = !paused; $('pause').textContent = paused ? '▶' : '❙❙'; };
 function toSheet(e) { const r = app.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * SHEET.w, y: (e.clientY - r.top) / r.height * SHEET.h }; }
@@ -70,7 +67,6 @@ $('sheet').addEventListener('pointermove', (e) => { pointer = toSheet(e); });
 $('sheet').addEventListener('pointerdown', (e) => {
   if (!started || paused || world.status !== 'playing') return;
   const p = toSheet(e); pointer = p;
-  if (liftArmed) { if (world.useAbility('lift', p.x, p.y) === 'ok') liftArmed = false; return; }
   world.place(selected, p.x, p.y);
 });
 
@@ -109,7 +105,7 @@ function frame(now) {
   if (world) {
     const discs = world.blotters.map((b) => { const bt = BLOTTERS.types[b.kind]; const fade = RULES.tick_hz * 0.7; return { x: b.x, y: b.y, r: bt.pad_radius, alpha: Math.min(1, b.life / fade), tone: b.kind === 'wide' ? 1 : 0.92 }; });
     layer.draw(discs, { clouding: Math.min(0.12, (1 - world.clean()) * 0.18), inkDirty: cov.dirty }); cov.markClean();
-    drawOverlay(fxctx, fx.width / SHEET.w, world, { liftArmed, pointer, liftR: ABILITIES.lift.radius });
+    drawOverlay(fxctx, fx.width / SHEET.w, world, {});
     hud();
   }
   // frame-time governor: drop a tier when slow, raise once when fast
